@@ -177,23 +177,25 @@ router.get("/status", authMiddleware, (req, res) => {
 
 router.post("/exchange-code", authMiddleware, requireWhatsAppPlan, async (req, res) => {
   try {
-    const { code, wabaId, phoneNumberId, businessId } = req.body || {};
+    const { code, wabaId, phoneNumberId, businessId, pin } = req.body || {};
 
     if (
       typeof code !== "string" ||
       code.length > 4096 ||
       !/^\d{1,32}$/.test(String(wabaId || "")) ||
       !/^\d{1,32}$/.test(String(phoneNumberId || "")) ||
-      (businessId && !/^\d{1,32}$/.test(String(businessId)))
+      (businessId && !/^\d{1,32}$/.test(String(businessId))) ||
+      typeof pin !== "string" ||
+      !/^\d{6}$/.test(pin)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Meta authorization code or WhatsApp account details are missing or invalid."
+        message: "Meta authorization, WhatsApp account details, or the six-digit phone PIN are missing or invalid."
       });
     }
 
     const result = await metaService.connectCustomer(
-      { code, wabaId, phoneNumberId, businessId },
+      { code, wabaId, phoneNumberId, businessId, pin },
       req.workspaceOwner._id
     );
 

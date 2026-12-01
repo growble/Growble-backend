@@ -37,6 +37,20 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const pin = window.prompt(
+            "Enter the six-digit two-step verification PIN for this WhatsApp Business number. " +
+            "If you have not set one, choose a new six-digit PIN."
+        );
+        if (pin === null) {
+            resetButton();
+            return;
+        }
+        if (!/^\d{6}$/.test(pin)) {
+            alert("Enter a valid six-digit WhatsApp Business PIN.");
+            resetButton();
+            return;
+        }
+
         submitting = true;
         if (waitTimer) {
             clearTimeout(waitTimer);
@@ -55,6 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     code: authorizationCode,
                     wabaId: String(wabaId),
                     phoneNumberId: String(phoneNumberId),
+                    pin,
                     businessId: signupData.business_id
                         ? String(signupData.business_id)
                         : ""

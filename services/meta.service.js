@@ -70,11 +70,24 @@ async function subscribeApp(accessToken, wabaId) {
   });
 }
 
+async function registerPhoneNumber(accessToken, phoneNumberId, pin) {
+  return await graphRequest({
+    method: "POST",
+    endpoint: `/${phoneNumberId}/register`,
+    accessToken,
+    data: {
+      messaging_product: "whatsapp",
+      pin
+    }
+  });
+}
+
 async function connectCustomer({
   code,
   wabaId,
   phoneNumberId,
-  businessId
+  businessId,
+  pin
 }, userId) {
   const accessToken = await exchangeCode(code);
 
@@ -87,6 +100,7 @@ async function connectCustomer({
     throw new Error("The phone number selected during WhatsApp signup was not found.");
   }
 
+  await registerPhoneNumber(accessToken, phoneNumberId, pin);
   await subscribeApp(accessToken, wabaId);
 
   await User.findByIdAndUpdate(
@@ -123,5 +137,6 @@ module.exports = {
   exchangeCode,
   getPhoneNumbers,
   subscribeApp,
+  registerPhoneNumber,
   connectCustomer
 };
