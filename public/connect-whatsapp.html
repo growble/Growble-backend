@@ -12,7 +12,9 @@ background:#0b1220;
 display:flex;
 justify-content:center;
 align-items:center;
-height:100vh;
+min-height:100vh;
+box-sizing:border-box;
+padding:24px;
 font-family:Arial;
 color:white;
 }
@@ -26,6 +28,8 @@ padding:40px;
 border-radius:15px;
 
 width:450px;
+max-width:100%;
+box-sizing:border-box;
 
 text-align:center;
 
@@ -68,6 +72,30 @@ opacity:.9;
 
 }
 
+.secondary-button{
+background:#26354d;
+margin-top:10px;
+}
+
+.pin-input{
+box-sizing:border-box;
+width:100%;
+padding:12px;
+margin:8px 0 14px;
+border:1px solid #53627a;
+border-radius:8px;
+background:#0b1220;
+color:white;
+font-size:18px;
+letter-spacing:5px;
+text-align:center;
+}
+
+#registrationMessage{
+min-height:24px;
+overflow-wrap:anywhere;
+}
+
 </style>
 
 </head>
@@ -96,6 +124,33 @@ Connect your WhatsApp Business Account securely using Meta.
 Connect with Facebook
 
 </button>
+
+<div id="registeredNumberSection" hidden>
+  <p id="connectedNumberInfo"></p>
+  <p>If this number is connected but follow-ups fail with “Account not registered,” register it with Meta here.</p>
+  <button id="registerExistingBtn" class="secondary-button" type="button">
+    Register this connected number
+  </button>
+</div>
+
+<section id="pinSection" hidden>
+  <h3>Register your WhatsApp number</h3>
+  <p>Enter the number's existing six-digit PIN, or choose a new PIN if it has not been set. Growble does not save this PIN.</p>
+  <label for="phonePin">WhatsApp Business PIN</label>
+  <input
+    id="phonePin"
+    class="pin-input"
+    type="password"
+    inputmode="numeric"
+    autocomplete="off"
+    maxlength="6"
+    aria-label="Six-digit WhatsApp Business PIN"
+  />
+  <button id="submitPinBtn" type="button">Register number</button>
+  <button id="cancelPinBtn" class="secondary-button" type="button">Cancel</button>
+</section>
+
+<p id="registrationMessage" role="status" aria-live="polite"></p>
 
 </div>
 

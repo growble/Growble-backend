@@ -175,6 +175,42 @@ router.get("/status", authMiddleware, (req, res) => {
   });
 });
 
+router.post("/register-phone", authMiddleware, requireWhatsAppPlan, async (req, res) => {
+  const pin = req.body?.pin;
+  const whatsapp = req.workspaceOwner.whatsapp;
+
+  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) {
+    return res.status(400).json({
+      success: false,
+      message: "Enter a valid six-digit WhatsApp Business PIN."
+    });
+  }
+  if (!whatsapp?.connected || !whatsapp.accessToken || !whatsapp.phoneNumberId) {
+    return res.status(400).json({
+      success: false,
+      message: "Connect a WhatsApp Business number before registering it."
+    });
+  }
+
+  try {
+    await metaService.registerPhoneNumber(
+      whatsapp.accessToken,
+      whatsapp.phoneNumberId,
+      pin
+    );
+    return res.json({
+      success: true,
+      message: "WhatsApp phone number registered successfully."
+    });
+  } catch (error) {
+    console.error("WhatsApp phone registration failed:", error.message);
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Could not register the WhatsApp phone number."
+    });
+  }
+});
+
 router.post("/exchange-code", authMiddleware, requireWhatsAppPlan, async (req, res) => {
   try {
     const { code, wabaId, phoneNumberId, businessId, pin } = req.body || {};

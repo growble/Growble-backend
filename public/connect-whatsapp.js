@@ -2,8 +2,26 @@ const CONFIG_ID = "2153460132259021";
 
 document.addEventListener("DOMContentLoaded", () => {
     const button = document.getElementById("connectBtn");
-    if (!button) {
-        console.error("Connect button not found.");
+    const pinSection = document.getElementById("pinSection");
+    const phonePin = document.getElementById("phonePin");
+    const submitPinButton = document.getElementById("submitPinBtn");
+    const cancelPinButton = document.getElementById("cancelPinBtn");
+    const registerExistingButton = document.getElementById("registerExistingBtn");
+    const registeredNumberSection = document.getElementById("registeredNumberSection");
+    const connectedNumberInfo = document.getElementById("connectedNumberInfo");
+    const registrationMessage = document.getElementById("registrationMessage");
+    if (
+        !button ||
+        !pinSection ||
+        !phonePin ||
+        !submitPinButton ||
+        !cancelPinButton ||
+        !registerExistingButton ||
+        !registeredNumberSection ||
+        !connectedNumberInfo ||
+        !registrationMessage
+    ) {
+        console.error("WhatsApp connection form is incomplete.");
         return;
     }
 
@@ -11,6 +29,15 @@ document.addEventListener("DOMContentLoaded", () => {
     let signupData = null;
     let submitting = false;
     let waitTimer = null;
+    let registrationMode = null;
+
+    function showPinForm(mode) {
+        registrationMode = mode;
+        pinSection.hidden = false;
+        phonePin.value = "";
+        registrationMessage.textContent = "";
+        phonePin.focus();
+    }
 
     function resetButton() {
         button.disabled = false;
@@ -18,13 +45,16 @@ document.addEventListener("DOMContentLoaded", () => {
         authorizationCode = null;
         signupData = null;
         submitting = false;
+        registrationMode = null;
+        pinSection.hidden = true;
+        phonePin.value = "";
         if (waitTimer) {
             clearTimeout(waitTimer);
             waitTimer = null;
         }
     }
 
-    async function submitSignup() {
+    function submitSignup() {
         if (submitting || !authorizationCode || !signupData) {
             return;
         }
@@ -37,62 +67,118 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const pin = window.prompt(
-            "Enter the six-digit two-step verification PIN for this WhatsApp Business number. " +
-            "If you have not set one, choose a new six-digit PIN."
-        );
-        if (pin === null) {
-            resetButton();
-            return;
-        }
-        if (!/^\d{6}$/.test(pin)) {
-            alert("Enter a valid six-digit WhatsApp Business PIN.");
-            resetButton();
-            return;
-        }
-
         submitting = true;
         if (waitTimer) {
             clearTimeout(waitTimer);
             waitTimer = null;
         }
+        showPinForm("signup");
+    }
 
+    async function submitRegistration() {
+        const pin = phonePin.value.trim();
+        if (!/^\d{6}$/.test(pin)) {
+            registrationMessage.textContent = "Enter a valid six-digit WhatsApp Business PIN.";
+            phonePin.focus();
+            return;
+        }
+        if (!registrationMode || (registrationMode === "signup" && (!authorizationCode || !signupData))) {
+            registrationMessage.textContent = "Reconnect WhatsApp with Facebook, then try again.";
+            return;
+        }
+
+        submitPinButton.disabled = true;
+        submitPinButton.innerText = "Registering...";
+        registrationMessage.textContent = "";
         try {
             const token = localStorage.getItem("token");
-            const response = await fetch("/api/meta/exchange-code", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {})
-                },
-                body: JSON.stringify({
-                    code: authorizationCode,
-                    wabaId: String(wabaId),
-                    phoneNumberId: String(phoneNumberId),
-                    pin,
-                    businessId: signupData.business_id
-                        ? String(signupData.business_id)
-                        : ""
-                })
-            });
+            const signup = registrationMode === "signup";
+            const response = await fetch(
+                signup ? "/api/meta/exchange-code" : "/api/meta/register-phone",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(token ? { Authorization: `Bearer ${token}` } : {})
+                    },
+                    body: JSON.stringify(signup
+                        ? {
+                            code: authorizationCode,
+                            wabaId: String(
+                                signupData.waba_id ||
+                                (Array.isArray(signupData.waba_ids) ? signupData.waba_ids[0] : "")
+                            ),
+                            phoneNumberId: String(signupData.phone_number_id),
+                            pin,
+                            businessId: signupData.business_id
+                                ? String(signupData.business_id)
+                                : ""
+                        }
+                        : { pin })
+                }
+            );
             const result = await response.json();
 
             if (!response.ok || !result.success) {
-                throw new Error(result.message || "Backend connection failed.");
+                throw new Error(result.message || "WhatsApp phone registration failed.");
             }
 
-            alert(
-                `WhatsApp connected!\n\n` +
-                `${result.data?.displayName || ""}\n` +
-                `${result.data?.phoneNumber || ""}`
-            );
-            window.location.href = "/index.html";
+            if (signup) {
+                alert(
+                    `WhatsApp connected!\n\n` +
+                    `${result.data?.displayName || ""}\n` +
+                    `${result.data?.phoneNumber || ""}`
+                );
+                window.location.href = "/index.html";
+                return;
+            }
+
+            registrationMessage.textContent =
+                "Phone registered with Meta. Return to Growble and retry the follow-up.";
+            pinSection.hidden = true;
+            registrationMode = null;
         } catch (error) {
-            console.error("WhatsApp connection error:", error);
-            alert(`WhatsApp connection failed.\n\n${error.message}`);
-            resetButton();
+            registrationMessage.textContent = error.message || "WhatsApp phone registration failed.";
+            phonePin.value = "";
+            phonePin.focus();
+        } finally {
+            submitPinButton.disabled = false;
+            submitPinButton.innerText = "Register number";
         }
     }
+
+    async function showExistingConnection() {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            return;
+        }
+        try {
+            const response = await fetch("/api/meta/status", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!response.ok) {
+                return;
+            }
+            const result = await response.json();
+            if (result.connected) {
+                connectedNumberInfo.textContent = result.whatsapp?.phoneNumber
+                    ? `Connected number: ${result.whatsapp.phoneNumber}`
+                    : "A WhatsApp number is already connected.";
+                registeredNumberSection.hidden = false;
+            }
+        } catch (error) {
+            console.error("Could not check WhatsApp connection status:", error);
+        }
+    }
+
+    submitPinButton.addEventListener("click", submitRegistration);
+    phonePin.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            submitRegistration();
+        }
+    });
+    cancelPinButton.addEventListener("click", resetButton);
+    registerExistingButton.addEventListener("click", () => showPinForm("existing"));
 
     window.addEventListener("message", (event) => {
         let host;
@@ -166,4 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     });
+
+    showExistingConnection();
 });
