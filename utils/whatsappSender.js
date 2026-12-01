@@ -17,13 +17,18 @@ const sendWhatsAppMessage = async ({
     throw new Error("Missing Phone Number ID");
   }
 
+  const recipientPhone = String(phone || "").replace(/\D/g, "");
+  if (recipientPhone.length < 8 || recipientPhone.length > 15) {
+    throw new Error("WhatsApp recipient phone number must be 8 to 15 digits, including its country code.");
+  }
+
   try {
 
     const response = await axios.post(
       `https://graph.facebook.com/${GRAPH_VERSION}/${phoneNumberId}/messages`,
       {
         messaging_product: "whatsapp",
-        to: phone,
+        to: recipientPhone,
         type: "text",
         text: {
           body: message
@@ -37,7 +42,7 @@ const sendWhatsAppMessage = async ({
       }
     );
 
-    console.log("✅ WhatsApp sent:", phone);
+    console.log("✅ WhatsApp sent:", recipientPhone);
     return response.data.messages?.[0]?.id || null;
 
   } catch (err) {
