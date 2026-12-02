@@ -45,6 +45,8 @@ app.get("/", (req, res) => {
 });
 
 /* 🔹 STATIC FILES (PAYMENT PAGE) */
+app.use("/vendor/jspdf", express.static(path.join(__dirname, "node_modules", "jspdf", "dist")));
+app.use("/vendor/pdfjs", express.static(path.join(__dirname, "node_modules", "pdfjs-dist", "build")));
 app.use(express.static("public"));
 
 app.get("/payment", (req, res) => {
