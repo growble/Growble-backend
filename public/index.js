@@ -525,7 +525,7 @@ window.sendTodayFollowups = async function () {
   if (todayLeads.length === 0) {
     showToast({
       title: "No follow-ups",
-      message: "No leads require follow-up right now.",
+      message: "Set a follow-up date to today or earlier on a lead before sending due follow-ups.",
       duration: 4000
     });
     return;

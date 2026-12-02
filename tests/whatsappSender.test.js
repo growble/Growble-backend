@@ -33,6 +33,35 @@ test("WhatsApp sender normalizes the recipient to country-code digits", async ()
   }
 });
 
+test("WhatsApp sender preserves the Indian country code in +91 numbers", async () => {
+  const originalAdapter = axios.defaults.adapter;
+  let requestConfig;
+
+  axios.defaults.adapter = async config => {
+    requestConfig = config;
+    return {
+      data: { messages: [{ id: "wamid.india-test" }] },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config
+    };
+  };
+
+  try {
+    await sendWhatsAppMessage({
+      phone: "+91 98765-43210",
+      message: "Hello",
+      accessToken: "test-access-token",
+      phoneNumberId: "123456"
+    });
+
+    assert.equal(JSON.parse(requestConfig.data).to, "919876543210");
+  } finally {
+    axios.defaults.adapter = originalAdapter;
+  }
+});
+
 test("WhatsApp sender rejects recipient numbers outside international length", async () => {
   await assert.rejects(
     sendWhatsAppMessage({
