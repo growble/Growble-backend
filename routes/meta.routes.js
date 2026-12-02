@@ -175,6 +175,44 @@ router.get("/status", authMiddleware, (req, res) => {
   });
 });
 
+router.delete("/disconnect", authMiddleware, async (req, res) => {
+  const workspaceOwner = req.workspaceOwner;
+  if (String(req.user._id) !== String(workspaceOwner._id)) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the workspace owner can disconnect WhatsApp."
+    });
+  }
+
+  try {
+    workspaceOwner.whatsapp = {
+      connected: false,
+      businessId: "",
+      businessAccountId: "",
+      wabaId: "",
+      phoneNumberId: "",
+      phoneNumber: "",
+      accessToken: "",
+      verifyToken: "",
+      displayName: "",
+      connectedAt: null,
+      lastSyncedAt: null
+    };
+    await workspaceOwner.save();
+
+    res.json({
+      success: true,
+      message: "WhatsApp was disconnected from Growble. The number remains in Meta."
+    });
+  } catch (error) {
+    console.error("WhatsApp disconnection failed:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not disconnect WhatsApp from Growble."
+    });
+  }
+});
+
 router.post("/register-phone", authMiddleware, requireWhatsAppPlan, async (req, res) => {
   const pin = req.body?.pin;
   const whatsapp = req.workspaceOwner.whatsapp;

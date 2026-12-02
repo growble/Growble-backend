@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const submitPinButton = document.getElementById("submitPinBtn");
     const cancelPinButton = document.getElementById("cancelPinBtn");
     const registerExistingButton = document.getElementById("registerExistingBtn");
+    const disconnectWhatsAppButton = document.getElementById("disconnectWhatsAppBtn");
     const registeredNumberSection = document.getElementById("registeredNumberSection");
     const connectedNumberInfo = document.getElementById("connectedNumberInfo");
     const registrationMessage = document.getElementById("registrationMessage");
@@ -17,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
         !submitPinButton ||
         !cancelPinButton ||
         !registerExistingButton ||
+        !disconnectWhatsAppButton ||
         !registeredNumberSection ||
         !connectedNumberInfo ||
         !registrationMessage
@@ -165,9 +167,47 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? `Connected number: ${result.whatsapp.phoneNumber}`
                     : "A WhatsApp number is already connected.";
                 registeredNumberSection.hidden = false;
+                button.hidden = true;
             }
         } catch (error) {
             console.error("Could not check WhatsApp connection status:", error);
+        }
+    }
+
+    async function disconnectWhatsApp() {
+        const confirmed = window.confirm(
+            "Disconnect this WhatsApp account from Growble? Growble will stop sending and processing messages for this number. Your number will remain in Meta."
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        disconnectWhatsAppButton.disabled = true;
+        disconnectWhatsAppButton.textContent = "Disconnecting...";
+        registrationMessage.textContent = "";
+        try {
+            const token = localStorage.getItem("token");
+            const response = await fetch("/api/meta/disconnect", {
+                method: "DELETE",
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Could not disconnect WhatsApp from Growble.");
+            }
+
+            registeredNumberSection.hidden = true;
+            pinSection.hidden = true;
+            phonePin.value = "";
+            registrationMode = null;
+            button.hidden = false;
+            registrationMessage.textContent = result.message;
+        } catch (error) {
+            console.error("WhatsApp disconnection failed:", error);
+            registrationMessage.textContent = error.message || "Could not disconnect WhatsApp from Growble.";
+        } finally {
+            disconnectWhatsAppButton.disabled = false;
+            disconnectWhatsAppButton.textContent = "Disconnect from Growble";
         }
     }
 
@@ -179,6 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     cancelPinButton.addEventListener("click", resetButton);
     registerExistingButton.addEventListener("click", () => showPinForm("existing"));
+    disconnectWhatsAppButton.addEventListener("click", disconnectWhatsApp);
 
     window.addEventListener("message", (event) => {
         let host;

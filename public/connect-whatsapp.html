@@ -77,6 +77,11 @@ background:#26354d;
 margin-top:10px;
 }
 
+.disconnect-button{
+background:#8c2735;
+margin-top:10px;
+}
+
 .pin-input{
 box-sizing:border-box;
 width:100%;
@@ -127,9 +132,13 @@ Connect with Facebook
 
 <div id="registeredNumberSection" hidden>
   <p id="connectedNumberInfo"></p>
-  <p>If this number is connected but follow-ups fail with “Account not registered,” register it with Meta here.</p>
+  <p>Register again after Meta approves a display-name change, or if follow-ups fail with "Account not registered."</p>
   <button id="registerExistingBtn" class="secondary-button" type="button">
     Register this connected number
+  </button>
+  <p>Disconnecting removes Growble's saved access. Your number and WhatsApp account remain in Meta.</p>
+  <button id="disconnectWhatsAppBtn" class="disconnect-button" type="button">
+    Disconnect from Growble
   </button>
 </div>
 
