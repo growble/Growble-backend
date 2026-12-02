@@ -726,7 +726,21 @@ if (upgradeContainer) {
 }
 
     document.getElementById("userMini").innerHTML = `
-<b>${escapeHtml(name)}</b> • ${escapeHtml(email)}
+<b><span id="accountNameDisplay">${escapeHtml(name)}</span></b> • ${escapeHtml(email)}
+<br>
+<button type="button" class="btn btn-outline" id="editAccountNameButton" style="margin-top:8px">
+  Change account name
+</button>
+<form class="account-name-form" id="accountNameForm" hidden>
+  <label for="accountNameInput">Account name
+    <input id="accountNameInput" type="text" maxlength="80" autocomplete="name" required>
+  </label>
+  <div class="account-name-actions">
+    <button type="submit" class="btn btn-primary" id="saveAccountNameButton">Save name</button>
+    <button type="button" class="btn btn-outline" id="cancelAccountNameButton">Cancel</button>
+  </div>
+  <div class="account-name-status" id="accountNameStatus" role="status" aria-live="polite"></div>
+</form>
 <br>
 Plan: <b style="color:#00d4ff">${escapeHtml({
   free: "Free",
@@ -763,6 +777,68 @@ ${workspace.isOwner && ["starter", "pro", "agent"].includes(plan)
   ? `<br><button type="button" class="btn btn-outline" style="margin-top:8px" onclick="window.location.href='/payment.html?product=ai-reply-pack'">Buy 100 AI reply credits · ₹99</button>`
   : ""}
 `;
+
+    const editAccountNameButton = document.getElementById("editAccountNameButton");
+    const accountNameForm = document.getElementById("accountNameForm");
+    const accountNameInput = document.getElementById("accountNameInput");
+    const accountNameStatus = document.getElementById("accountNameStatus");
+    const accountNameDisplay = document.getElementById("accountNameDisplay");
+    accountNameInput.value = name;
+
+    editAccountNameButton.addEventListener("click", () => {
+      accountNameStatus.textContent = "";
+      accountNameForm.hidden = false;
+      accountNameInput.focus();
+      accountNameInput.select();
+    });
+
+    document.getElementById("cancelAccountNameButton").addEventListener("click", () => {
+      accountNameForm.hidden = true;
+      accountNameStatus.textContent = "";
+      accountNameInput.value = accountNameDisplay.textContent;
+    });
+
+    accountNameForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const saveButton = document.getElementById("saveAccountNameButton");
+      const updatedName = accountNameInput.value.trim().replace(/\s+/g, " ");
+      if (!updatedName) {
+        accountNameStatus.textContent = "Enter an account name.";
+        return;
+      }
+
+      saveButton.disabled = true;
+      accountNameStatus.textContent = "Saving...";
+      try {
+        const response = await fetch("/api/user/name", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ name: updatedName })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.message || "Could not update account name.");
+        }
+
+        accountNameDisplay.textContent = result.user.name;
+        accountNameInput.value = result.user.name;
+        accountNameForm.hidden = true;
+        accountNameStatus.textContent = "";
+        showToast({
+          title: "Account name updated",
+          message: "Your account name has been saved.",
+          duration: 4000
+        });
+      } catch (error) {
+        console.error("Account name update failed:", error);
+        accountNameStatus.textContent = error.message || "Could not update account name.";
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
 
     // Keep quick actions aligned with each plan's feature access.
     const quickActionsBox = document.getElementById("quickActionsBox");

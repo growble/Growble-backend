@@ -76,6 +76,53 @@ router.get("/me", auth, async (req, res) => {
 }
 });
 
+router.patch("/name", auth, async (req, res) => {
+  const rawName = req.body && req.body.name;
+  if (typeof rawName !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "Enter a valid account name."
+    });
+  }
+
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name || name.length > 80) {
+    return res.status(400).json({
+      success: false,
+      message: "Account name must be between 1 and 80 characters."
+    });
+  }
+
+  try {
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { name } },
+      { new: true, runValidators: true }
+    ).select("_id name");
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found."
+      });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        _id: updatedUser._id,
+        name: updatedUser.name
+      }
+    });
+  } catch (error) {
+    console.error("Update account name error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not update account name."
+    });
+  }
+});
+
 // ✅ Save business details
 router.post("/setup", auth, async (req, res) => {
 try {
