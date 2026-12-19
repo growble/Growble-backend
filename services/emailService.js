@@ -1,19 +1,49 @@
 const nodemailer = require("nodemailer");
+const axios = require("axios");
 
 const smtpPort = Number(process.env.SMTP_PORT || 465);
 const smtpSecure = process.env.SMTP_SECURE === undefined
   ? smtpPort === 465
   : process.env.SMTP_SECURE === "true";
+const emailProvider = (process.env.EMAIL_PROVIDER || "smtp").toLowerCase();
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtpout.secureserver.net",
   port: smtpPort,
   secure: smtpSecure,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
   }
 });
+
+async function sendMail(mailOptions) {
+  if (emailProvider === "resend") {
+    await axios.post("https://api.resend.com/emails", {
+      from: mailOptions.from,
+      to: mailOptions.to,
+      subject: mailOptions.subject,
+      text: mailOptions.text,
+      html: mailOptions.html
+    }, {
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      timeout: 15000
+    });
+    return;
+  }
+
+  if (emailProvider !== "smtp") {
+    throw new Error(`Unsupported email provider: ${emailProvider}`);
+  }
+
+  await transporter.sendMail(mailOptions);
+}
 
 async function sendFollowUpEmail(to, lead) {
   const mailOptions = {
@@ -34,7 +64,7 @@ async function sendFollowUpEmail(to, lead) {
     `
   };
 
-  await transporter.sendMail(mailOptions);
+  await sendMail(mailOptions);
 }
 
 async function sendPasswordResetEmail(to, resetUrl) {
@@ -55,7 +85,7 @@ async function sendPasswordResetEmail(to, resetUrl) {
     `
   };
 
-  await transporter.sendMail(mailOptions);
+  await sendMail(mailOptions);
 }
 
 async function sendTeamInvitationEmail(to, inviterName, inviteUrl, planName) {
@@ -83,11 +113,11 @@ async function sendTeamInvitationEmail(to, inviterName, inviteUrl, planName) {
     `
   };
 
-  await transporter.sendMail(mailOptions);
+  await sendMail(mailOptions);
 }
 
 async function sendCrmEmail(to, subject, body) {
-  await transporter.sendMail({
+  await sendMail({
     from: `"Growble CRM" <${process.env.EMAIL_USER}>`,
     to,
     subject: String(subject || "Growble CRM notification"),
@@ -99,7 +129,10 @@ async function sendCrmEmail(to, subject, body) {
 sendFollowUpEmail.sendPasswordResetEmail = sendPasswordResetEmail;
 sendFollowUpEmail.sendTeamInvitationEmail = sendTeamInvitationEmail;
 sendFollowUpEmail.sendCrmEmail = sendCrmEmail;
-sendFollowUpEmail.isConfigured = () =>
-  Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+sendFollowUpEmail.isConfigured = () => {
+  if (!process.env.EMAIL_USER) return false;
+  if (emailProvider === "resend") return Boolean(process.env.RESEND_API_KEY);
+  return emailProvider === "smtp" && Boolean(process.env.EMAIL_PASS);
+};
 
 module.exports = sendFollowUpEmail;

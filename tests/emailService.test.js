@@ -2,13 +2,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const mailerModulePath = require.resolve("nodemailer");
+const axiosModulePath = require.resolve("axios");
 const serviceModulePath = require.resolve("../services/emailService");
 const environmentKeys = [
   "EMAIL_USER",
   "EMAIL_PASS",
   "SMTP_HOST",
   "SMTP_PORT",
-  "SMTP_SECURE"
+  "SMTP_SECURE",
+  "EMAIL_PROVIDER",
+  "RESEND_API_KEY"
 ];
 
 function loadEmailService(environment) {
@@ -16,8 +19,10 @@ function loadEmailService(environment) {
     environmentKeys.map(key => [key, process.env[key]])
   );
   const originalMailerModule = require.cache[mailerModulePath];
+  const originalAxiosModule = require.cache[axiosModulePath];
   const originalServiceModule = require.cache[serviceModulePath];
   let transportOptions;
+  const axiosCalls = [];
 
   environmentKeys.forEach(key => {
     delete process.env[key];
@@ -35,6 +40,16 @@ function loadEmailService(environment) {
       }
     }
   };
+  require.cache[axiosModulePath] = {
+    id: axiosModulePath,
+    filename: axiosModulePath,
+    loaded: true,
+    exports: {
+      post: async (...args) => {
+        axiosCalls.push(args);
+      }
+    }
+  };
   delete require.cache[serviceModulePath];
 
   const service = require(serviceModulePath);
@@ -42,6 +57,7 @@ function loadEmailService(environment) {
   return {
     service,
     getTransportOptions: () => transportOptions,
+    getAxiosCalls: () => axiosCalls,
     restore() {
       environmentKeys.forEach(key => {
         if (previousEnvironment[key] === undefined) delete process.env[key];
@@ -49,6 +65,8 @@ function loadEmailService(environment) {
       });
       delete require.cache[serviceModulePath];
       if (originalServiceModule) require.cache[serviceModulePath] = originalServiceModule;
+      if (originalAxiosModule) require.cache[axiosModulePath] = originalAxiosModule;
+      else delete require.cache[axiosModulePath];
       if (originalMailerModule) require.cache[mailerModulePath] = originalMailerModule;
       else delete require.cache[mailerModulePath];
     }
@@ -68,12 +86,59 @@ test("configures Titan SMTP with SSL on port 465 by default", () => {
       host: "smtpout.secureserver.net",
       port: 465,
       secure: true,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: "team@example.com",
         pass: "mailbox-password"
       }
     });
+
     assert.equal(mailer.service.isConfigured(), true);
+  } finally {
+    mailer.restore();
+  }
+});
+
+test("sends through the Resend HTTPS API when selected", async () => {
+  const mailer = loadEmailService({
+    EMAIL_PROVIDER: "resend",
+    EMAIL_USER: "support@growble.app",
+    RESEND_API_KEY: "test-api-key"
+  });
+
+  try {
+    await mailer.service.sendPasswordResetEmail(
+      "person@example.com",
+      "https://growble.app/reset-password.html?token=test-token"
+    );
+
+    assert.equal(mailer.service.isConfigured(), true);
+    assert.equal(mailer.getAxiosCalls().length, 1);
+    assert.equal(mailer.getAxiosCalls()[0][0], "https://api.resend.com/emails");
+    assert.deepEqual(mailer.getAxiosCalls()[0][2], {
+      headers: {
+        Authorization: "Bearer test-api-key",
+        "Content-Type": "application/json"
+      },
+      timeout: 15000
+    });
+    assert.equal(mailer.getAxiosCalls()[0][1].to, "person@example.com");
+    assert.equal(mailer.getAxiosCalls()[0][1].from, '"Growble" <support@growble.app>');
+  } finally {
+    mailer.restore();
+  }
+});
+
+test("requires a Resend API key when Resend is selected", () => {
+  const mailer = loadEmailService({
+    EMAIL_PROVIDER: "resend",
+    EMAIL_USER: "support@growble.app"
+  });
+
+  try {
+    assert.equal(mailer.service.isConfigured(), false);
   } finally {
     mailer.restore();
   }
