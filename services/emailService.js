@@ -1,7 +1,14 @@
 const nodemailer = require("nodemailer");
 
+const smtpPort = Number(process.env.SMTP_PORT || 465);
+const smtpSecure = process.env.SMTP_SECURE === undefined
+  ? smtpPort === 465
+  : process.env.SMTP_SECURE === "true";
+
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: process.env.SMTP_HOST || "smtpout.secureserver.net",
+  port: smtpPort,
+  secure: smtpSecure,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS
