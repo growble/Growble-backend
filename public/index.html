@@ -201,6 +201,43 @@ height:56px;
   background:rgba(0,212,255,0.1);
 }
 
+.dashboard-details-dropdown > summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:14px;
+  background:rgba(0,212,255,0.07);
+  cursor:pointer;
+  list-style:none;
+}
+.dashboard-details-dropdown > summary::-webkit-details-marker{display:none;}
+.dashboard-details-summary-copy{
+  display:grid;
+  gap:4px;
+}
+.dashboard-details-title{
+  color:#eaf7ff;
+  font-size:16px;
+  font-weight:800;
+}
+.dashboard-details-hint{
+  color:#9fb5c8;
+  font-size:11px;
+  line-height:1.4;
+}
+.dashboard-details-toggle{
+  flex:none;
+  color:#00d4ff;
+  font-size:22px;
+  font-weight:700;
+}
+.dashboard-details-toggle::before{content:"+";}
+.dashboard-details-dropdown[open] .dashboard-details-toggle::before{content:"−";}
+.dashboard-details-content{margin-top:14px;}
+
 .crm-workflow-list{
   display:grid;
   gap:8px;
@@ -825,6 +862,15 @@ max-height:500px;
 
       <!-- RIGHT SIDE -->
       <div class="card">
+        <details class="dashboard-details-dropdown">
+          <summary>
+            <span class="dashboard-details-summary-copy">
+              <span class="dashboard-details-title">Dashboard details</span>
+              <span class="dashboard-details-hint">Follow-up calendar, CRM analytics, AI, quick actions, tools and integrations</span>
+            </span>
+            <span class="dashboard-details-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="dashboard-details-content">
         <div class="card-title">Follow-up Calendar</div>
         <p class="small">This section shows upcoming follow-ups</p>
 
@@ -950,6 +996,7 @@ Loading AI...
 </div>
 
       </div>
+        </details>
 
     </div>
   </div>
