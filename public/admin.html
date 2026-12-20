@@ -143,7 +143,7 @@
     dialog::backdrop { background: rgba(3,8,15,.72); }
     .plan-form { display: grid; gap: 14px; margin-top: 16px; }
     .plan-form label { display: grid; gap: 7px; color: #c5d2df; font-size: 13px; }
-    .plan-form select, .plan-form input {
+    .plan-form select, .plan-form input, .plan-form textarea {
       width: 100%;
       min-height: 42px;
       padding: 9px 10px;
@@ -152,10 +152,13 @@
       color: #eef5fc;
       background: #0b1220;
     }
+    .plan-form textarea { resize: vertical; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
     .dialog-error { display: none; color: #ffd1d1; font-size: 13px; }
     .whatsapp-form { max-width: 620px; }
     .whatsapp-status { margin: 12px 0; color: #b8ffd4; font-weight: 700; }
+    .whatsapp-confirmation { display: flex !important; grid-template-columns: auto 1fr !important; align-items: start; gap: 9px !important; }
+    .whatsapp-confirmation input { width: auto !important; min-height: 0 !important; margin-top: 3px; }
 
     @media (max-width: 920px) {
       body { padding: 16px; }
@@ -243,6 +246,24 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-danger" id="disconnectOwnedWhatsAppBtn" hidden>Disconnect</button>
         <button type="submit" class="btn" id="saveOwnedWhatsAppBtn">Connect Growble number</button>
+      </div>
+    </form>
+    <hr style="border-color: rgba(255,255,255,.1); margin: 22px 0"/>
+    <h3>Send a test message</h3>
+    <p class="subtle">This sends a real WhatsApp message from the connected number. Meta permits free-form messages only within 24 hours after the recipient messages your business. Otherwise, an approved template is required.</p>
+    <form id="whatsappTestForm" class="plan-form whatsapp-form">
+      <label for="whatsappTestPhone">Recipient phone number, including country code
+        <input id="whatsappTestPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+91 98765 43210" required/>
+      </label>
+      <label for="whatsappTestMessage">Message
+        <textarea id="whatsappTestMessage" name="message" rows="3" maxlength="1000" required></textarea>
+      </label>
+      <label class="whatsapp-confirmation">
+        <input id="whatsappTestConfirmation" type="checkbox" required/>
+        <span>I confirm this recipient opted in and messaged this business number within the last 24 hours. I understand this sends a real message.</span>
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" class="btn" id="sendWhatsAppTestBtn" disabled>Send test message</button>
       </div>
     </form>
   </section>

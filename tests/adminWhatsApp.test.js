@@ -4,7 +4,10 @@ const express = require("express");
 
 const authPath = require.resolve("../middleware/authMiddleware");
 const routesPath = require.resolve("../routes/adminRoutes");
+const senderPath = require.resolve("../utils/whatsappSender");
 const originalAuthModule = require.cache[authPath];
+const originalSenderModule = require.cache[senderPath];
+let sentMessage;
 require.cache[authPath] = {
   id: authPath,
   filename: authPath,
@@ -14,7 +17,9 @@ require.cache[authPath] = {
       _id: req.get("x-user-id") || "growble-admin",
       role: req.get("x-role") || "admin",
       whatsapp: {
-        connected: false,
+        connected: req.get("x-whatsapp-connected") === "true",
+        accessToken: "test-access-token",
+        phoneNumberId: "test-phone-id",
         phoneNumber: "",
         displayName: ""
       }
@@ -24,11 +29,24 @@ require.cache[authPath] = {
     next();
   }
 };
+require.cache[senderPath] = {
+  id: senderPath,
+  filename: senderPath,
+  loaded: true,
+  exports: async payload => {
+    sentMessage = payload;
+    return "wamid.test-message";
+  }
+};
 delete require.cache[routesPath];
 const adminRoutes = require("../routes/adminRoutes");
 delete require.cache[authPath];
+delete require.cache[senderPath];
 if (originalAuthModule) {
   require.cache[authPath] = originalAuthModule;
+}
+if (originalSenderModule) {
+  require.cache[senderPath] = originalSenderModule;
 }
 
 const metaService = require("../services/meta.service");
@@ -100,5 +118,56 @@ test("owner WhatsApp provisioning is admin-only and targets only the admin works
       accessToken: "a-system-user-token-long-enough"
     },
     userId: "growble-admin"
+  });
+
+  const testMessageUrl = `http://127.0.0.1:${server.address().port}/api/admin/whatsapp/test-message`;
+  const unconnected = await fetch(testMessageUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      phone: "+91 98765 43210",
+      message: "Testing",
+      confirmed: true
+    })
+  });
+  assert.equal(unconnected.status, 400);
+  assert.equal(sentMessage, undefined);
+
+  const unconfirmed = await fetch(testMessageUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-whatsapp-connected": "true"
+    },
+    body: JSON.stringify({
+      phone: "+91 98765 43210",
+      message: "Testing",
+      confirmed: false
+    })
+  });
+  assert.equal(unconfirmed.status, 400);
+  assert.equal(sentMessage, undefined);
+
+  const testMessage = await fetch(testMessageUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-whatsapp-connected": "true"
+    },
+    body: JSON.stringify({
+      phone: "+91 98765 43210",
+      message: "Testing Growble WhatsApp",
+      confirmed: true
+    })
+  });
+  const testMessageResult = await testMessage.json();
+
+  assert.equal(testMessage.status, 200);
+  assert.equal(testMessageResult.messageId, "wamid.test-message");
+  assert.deepEqual(sentMessage, {
+    phone: "919876543210",
+    message: "Testing Growble WhatsApp",
+    accessToken: "test-access-token",
+    phoneNumberId: "test-phone-id"
   });
 });

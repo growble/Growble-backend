@@ -7,6 +7,8 @@ const Lead = require("../models/Lead.js");
 const PLAN_LIMITS = require("../config/PlanLimits");
 const extendPlan = require("../utils/extendPlan");
 const metaService = require("../services/meta.service");
+const sendWhatsAppMessage = require("../utils/whatsappSender");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
@@ -434,6 +436,76 @@ router.delete(
       return res.status(500).json({
         success: false,
         message: "Could not disconnect Growble's WhatsApp number."
+      });
+    }
+  }
+);
+
+router.post(
+  "/whatsapp/test-message",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res) => {
+    if (String(req.workspaceOwner._id) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "Send test messages from the platform admin account."
+      });
+    }
+
+    const { phone, message, confirmed } = req.body || {};
+    const recipient = typeof phone === "string"
+      ? phone.replace(/\D/g, "")
+      : "";
+    const text = typeof message === "string" ? message.trim() : "";
+    if (recipient.length < 8 || recipient.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid recipient phone number with country code."
+      });
+    }
+    if (!text || text.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a message between 1 and 1,000 characters."
+      });
+    }
+    if (confirmed !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Confirm recipient opt-in and the 24-hour messaging window before sending."
+      });
+    }
+
+    const whatsapp = req.user.whatsapp;
+    if (
+      !whatsapp?.connected ||
+      !whatsapp.accessToken ||
+      !whatsapp.phoneNumberId
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Connect Growble's WhatsApp number before sending a test message."
+      });
+    }
+
+    try {
+      const messageId = await sendWhatsAppMessage({
+        phone: recipient,
+        message: text,
+        accessToken: getWhatsAppAccessToken(whatsapp),
+        phoneNumberId: whatsapp.phoneNumberId
+      });
+      return res.json({
+        success: true,
+        message: "WhatsApp test message accepted by Meta.",
+        messageId
+      });
+    } catch (error) {
+      console.error("WhatsApp test message failed:", error.message);
+      return res.status(502).json({
+        success: false,
+        message: error.message || "Meta could not send the WhatsApp test message."
       });
     }
   }

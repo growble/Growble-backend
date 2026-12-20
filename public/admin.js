@@ -23,6 +23,11 @@ document.addEventListener("DOMContentLoaded", () => {
     ownedAccessToken: document.getElementById("ownedAccessToken"),
     saveOwnedWhatsAppBtn: document.getElementById("saveOwnedWhatsAppBtn"),
     disconnectOwnedWhatsAppBtn: document.getElementById("disconnectOwnedWhatsAppBtn"),
+    whatsappTestForm: document.getElementById("whatsappTestForm"),
+    whatsappTestPhone: document.getElementById("whatsappTestPhone"),
+    whatsappTestMessage: document.getElementById("whatsappTestMessage"),
+    whatsappTestConfirmation: document.getElementById("whatsappTestConfirmation"),
+    sendWhatsAppTestBtn: document.getElementById("sendWhatsAppTestBtn"),
     usersBody: document.getElementById("usersBody"),
     userCount: document.getElementById("userCount"),
     pageLabel: document.getElementById("pageLabel"),
@@ -46,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let planChart;
   let leadChart;
   let usageChart;
+  let ownedWhatsAppConnected = false;
 
   function showError(message) {
     elements.success.textContent = "";
@@ -188,13 +194,17 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadOwnedWhatsApp() {
     try {
       const data = await request("/api/admin/whatsapp/owned");
+      ownedWhatsAppConnected = data.connected;
       elements.ownedWhatsAppStatus.textContent = data.connected
         ? `Connected: ${data.phoneNumber || "WhatsApp number"}${data.displayName ? ` · ${data.displayName}` : ""}`
         : "No Growble-owned WhatsApp number is connected.";
       elements.disconnectOwnedWhatsAppBtn.hidden = !data.connected;
+      elements.sendWhatsAppTestBtn.disabled = !data.connected;
     } catch (error) {
       console.error("Growble WhatsApp status fetch failed:", error);
+      ownedWhatsAppConnected = false;
       elements.ownedWhatsAppStatus.textContent = "Could not load the WhatsApp connection status.";
+      elements.sendWhatsAppTestBtn.disabled = true;
       showError(error.message || "Could not load the WhatsApp connection status.");
     }
   }
@@ -229,6 +239,36 @@ document.addEventListener("DOMContentLoaded", () => {
   async function disconnectOwnedWhatsApp() {
     if (!window.confirm("Disconnect Growble's WhatsApp number from this admin workspace? The number will remain in Meta.")) {
       return;
+    }
+
+    async function sendWhatsAppTestMessage(event) {
+      event.preventDefault();
+      if (!window.confirm("Send this real WhatsApp message to the selected recipient?")) {
+        return;
+      }
+
+      elements.sendWhatsAppTestBtn.disabled = true;
+      elements.sendWhatsAppTestBtn.textContent = "Sending…";
+      try {
+        const data = await request("/api/admin/whatsapp/test-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone: elements.whatsappTestPhone.value.trim(),
+            message: elements.whatsappTestMessage.value.trim(),
+            confirmed: elements.whatsappTestConfirmation.checked
+          })
+        });
+        elements.whatsappTestForm.reset();
+        clearError();
+        showSuccess(data.message + (data.messageId ? ` Message ID: ${data.messageId}` : ""));
+      } catch (error) {
+        console.error("WhatsApp test message failed:", error);
+        showError(error.message || "Could not send the WhatsApp test message.");
+      } finally {
+        elements.sendWhatsAppTestBtn.textContent = "Send test message";
+        elements.sendWhatsAppTestBtn.disabled = !ownedWhatsAppConnected;
+      }
     }
 
     elements.disconnectOwnedWhatsAppBtn.disabled = true;
@@ -484,6 +524,7 @@ document.addEventListener("DOMContentLoaded", () => {
   elements.planForm.addEventListener("submit", savePlan);
   elements.ownedWhatsAppForm.addEventListener("submit", connectOwnedWhatsApp);
   elements.disconnectOwnedWhatsAppBtn.addEventListener("click", disconnectOwnedWhatsApp);
+  elements.whatsappTestForm.addEventListener("submit", sendWhatsAppTestMessage);
   document.getElementById("cancelPlanBtn").addEventListener("click", () => {
     elements.planDialog.close();
   });
