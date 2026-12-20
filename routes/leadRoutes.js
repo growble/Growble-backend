@@ -52,6 +52,21 @@ function parseBulkLeadIds(value) {
   return [...new Set(value)];
 }
 
+function normalizeLeadEmail(value) {
+  if (value === undefined || value === null) {
+    return { email: "", error: null };
+  }
+  if (typeof value !== "string") {
+    return { email: "", error: "Enter a valid email address." };
+  }
+
+  const email = value.trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { email: "", error: "Enter a valid email address." };
+  }
+  return { email, error: null };
+}
+
 function presentLead(lead, plan) {
   const result = lead.toObject();
   if (!hasPlanFeature(plan, "advancedAnalytics")) {
@@ -78,6 +93,11 @@ router.post("/", auth, async (req, res) => {
       name, phone, email, source, notes, nextFollowUpAt, status, lostReason,
       owner, dealValue, expectedCloseDate, campaign, customFields, whatsappOptIn
     } = req.body;
+
+    const emailResult = normalizeLeadEmail(email);
+    if (emailResult.error) {
+      return res.status(400).json({ message: emailResult.error });
+    }
 
     if (!name || !phone) {
       return res.status(400).json({
@@ -110,7 +130,7 @@ router.post("/", auth, async (req, res) => {
       workspaceOwner: workspaceOwnerId,
       name,
       phone,
-      email,
+      email: emailResult.email,
       source,
       notes,
       status: stage,
@@ -461,9 +481,14 @@ router.delete("/bulk", auth, async (req, res) => {
 router.put("/:id", auth, async (req, res) => {
   try {
     const {
-      status, notes, nextFollowUpAt, followUpDate, name, phone, lostReason,
+      status, notes, nextFollowUpAt, followUpDate, name, phone, email, lostReason,
       owner, dealValue, expectedCloseDate, campaign, customFields, whatsappOptIn
     } = req.body;
+
+    const emailResult = normalizeLeadEmail(email);
+    if (emailResult.error) {
+      return res.status(400).json({ message: emailResult.error });
+    }
 
     const lead = await Lead.findOne({
       $and: [
@@ -484,6 +509,7 @@ router.put("/:id", auth, async (req, res) => {
     // ✅ allow normal edits for everyone
     if (name !== undefined) lead.name = name;
     if (phone !== undefined) lead.phone = phone;
+    if (email !== undefined) lead.email = emailResult.email;
     const stage = status === undefined ? undefined : normalizeLeadStage(status);
     if (status !== undefined && !stage) {
       return res.status(400).json({ message: "Choose a valid sales pipeline stage." });

@@ -1236,6 +1236,11 @@ tr.className = followupRowClass(l.nextFollowUpAt);
     <b>${escapeHtml(l.name)}</b><br/>
     <span class="small">📞 ${escapeHtml(l.phone || "")}</span><br/>
     ${
+      l.email
+        ? `<span class="small">✉️ ${escapeHtml(l.email)}</span><br/>`
+        : ""
+    }
+    ${
       l.lastContactedAt
         ? `<span class="small" style="opacity:0.6">
              🕒 Last contacted: ${formatDate(l.lastContactedAt)}
@@ -1346,6 +1351,7 @@ document.getElementById("addLeadForm").addEventListener("submit", async (e) => {
   const payload = {
     name: document.getElementById("leadName").value.trim(),
     phone: document.getElementById("leadPhone").value.trim(),
+    email: document.getElementById("leadEmail").value.trim(),
     whatsappOptIn: document.getElementById("leadWhatsAppOptIn").checked,
     notes: document.getElementById("leadNote").value.trim(),
     status: document.getElementById("leadStatus").value,
@@ -1524,6 +1530,7 @@ window.openEditLead = async function openEditLead(id) {
 
   document.getElementById("editLeadName").value = lead.name || "";
   document.getElementById("editLeadPhone").value = lead.phone || "";
+  document.getElementById("editLeadEmail").value = lead.email || "";
   document.getElementById("editLeadWhatsAppOptIn").checked = lead.whatsappOptIn === true;
   document.getElementById("editLeadNote").value = lead.notes || "";
   document.getElementById("editLeadStatus").value = lead.status || "new";
@@ -1748,6 +1755,7 @@ if(status === "closed_lost" && !pendingLostUpdate){
   const payload = {
     name: document.getElementById("editLeadName").value.trim(),
     phone: document.getElementById("editLeadPhone").value.trim(),
+    email: document.getElementById("editLeadEmail").value.trim(),
     whatsappOptIn: document.getElementById("editLeadWhatsAppOptIn").checked,
     notes: document.getElementById("editLeadNote").value.trim(),
     status: document.getElementById("editLeadStatus").value,

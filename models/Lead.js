@@ -27,7 +27,8 @@ const LeadSchema = new mongoose.Schema(
 
     email: {
       type: String,
-      lowercase: true
+      lowercase: true,
+      trim: true
     },
 
     source: {
