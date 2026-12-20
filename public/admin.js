@@ -241,36 +241,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    async function sendWhatsAppTestMessage(event) {
-      event.preventDefault();
-      if (!window.confirm("Send this real WhatsApp message to the selected recipient?")) {
-        return;
-      }
-
-      elements.sendWhatsAppTestBtn.disabled = true;
-      elements.sendWhatsAppTestBtn.textContent = "Sending…";
-      try {
-        const data = await request("/api/admin/whatsapp/test-message", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            phone: elements.whatsappTestPhone.value.trim(),
-            message: elements.whatsappTestMessage.value.trim(),
-            confirmed: elements.whatsappTestConfirmation.checked
-          })
-        });
-        elements.whatsappTestForm.reset();
-        clearError();
-        showSuccess(data.message + (data.messageId ? ` Message ID: ${data.messageId}` : ""));
-      } catch (error) {
-        console.error("WhatsApp test message failed:", error);
-        showError(error.message || "Could not send the WhatsApp test message.");
-      } finally {
-        elements.sendWhatsAppTestBtn.textContent = "Send test message";
-        elements.sendWhatsAppTestBtn.disabled = !ownedWhatsAppConnected;
-      }
-    }
-
     elements.disconnectOwnedWhatsAppBtn.disabled = true;
     try {
       const data = await request("/api/admin/whatsapp/owned", {
@@ -284,6 +254,36 @@ document.addEventListener("DOMContentLoaded", () => {
       showError(error.message || "Could not disconnect Growble's WhatsApp number.");
     } finally {
       elements.disconnectOwnedWhatsAppBtn.disabled = false;
+    }
+  }
+
+  async function sendWhatsAppTestMessage(event) {
+    event.preventDefault();
+    if (!window.confirm("Send this real WhatsApp message to the selected recipient?")) {
+      return;
+    }
+
+    elements.sendWhatsAppTestBtn.disabled = true;
+    elements.sendWhatsAppTestBtn.textContent = "Sending…";
+    try {
+      const data = await request("/api/admin/whatsapp/test-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: elements.whatsappTestPhone.value.trim(),
+          message: elements.whatsappTestMessage.value.trim(),
+          confirmed: elements.whatsappTestConfirmation.checked
+        })
+      });
+      elements.whatsappTestForm.reset();
+      clearError();
+      showSuccess(data.message + (data.messageId ? ` Message ID: ${data.messageId}` : ""));
+    } catch (error) {
+      console.error("WhatsApp test message failed:", error);
+      showError(error.message || "Could not send the WhatsApp test message.");
+    } finally {
+      elements.sendWhatsAppTestBtn.textContent = "Send test message";
+      elements.sendWhatsAppTestBtn.disabled = !ownedWhatsAppConnected;
     }
   }
 
