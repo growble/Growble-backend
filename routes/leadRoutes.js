@@ -6,8 +6,6 @@ const OpenAI = require("openai");
 const Lead = require("../models/Lead");
 const auth = require("../middleware/authMiddleware");
 const handleLeadAutomation = require("../services/automationService");
-const sendWhatsAppMessage = require("../utils/whatsappSender");
-const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 const generateMessage = require("../utils/aiMessage");
 const PLAN_LIMITS = require("../config/PlanLimits");
 const { getPlanLimits, hasPlanFeature } = require("../utils/planEntitlements");
@@ -15,6 +13,10 @@ const { qualifyLeadForWorkspace } = require("../services/leadQualificationServic
 const { getWorkspaceLeadQuery, getWorkspaceOwnerId } = require("../utils/workspace");
 const getWorkspaceKnowledge = require("../utils/workspaceKnowledge");
 const { parseLeadUpload } = require("../services/leadImportService");
+const {
+  hasOpenCustomerServiceWindow,
+  sendLeadWhatsAppFollowUp
+} = require("../services/leadWhatsAppMessaging");
 const { runLeadWorkflows } = require("../services/crmWorkflowService");
 const { normalizeLeadStage } = require("../utils/leadStages");
 const {
@@ -74,7 +76,7 @@ router.post("/", auth, async (req, res) => {
   try {
     const {
       name, phone, email, source, notes, nextFollowUpAt, status, lostReason,
-      owner, dealValue, expectedCloseDate, campaign, customFields
+      owner, dealValue, expectedCloseDate, campaign, customFields, whatsappOptIn
     } = req.body;
 
     if (!name || !phone) {
@@ -85,6 +87,9 @@ router.post("/", auth, async (req, res) => {
     const stage = status === undefined ? "new" : normalizeLeadStage(status);
     if (!stage) {
       return res.status(400).json({ message: "Choose a valid sales pipeline stage." });
+    }
+    if (whatsappOptIn !== undefined && typeof whatsappOptIn !== "boolean") {
+      return res.status(400).json({ message: "WhatsApp opt-in must be true or false." });
     }
 
     const workspaceOwnerId = getWorkspaceOwnerId(req.user);
@@ -115,7 +120,10 @@ router.post("/", auth, async (req, res) => {
       dealValue: Number(dealValue || 0),
       expectedCloseDate: expectedCloseDate ? new Date(expectedCloseDate) : null,
       campaign: campaign || "",
-      customFields: customFields && typeof customFields === "object" ? customFields : {}
+      customFields: customFields && typeof customFields === "object" ? customFields : {},
+      whatsappOptIn: whatsappOptIn === true,
+      whatsappOptInRecordedAt: whatsappOptIn === true ? new Date() : null,
+      whatsappOptedOut: false
     });
 const qualification = await qualifyLeadForWorkspace(lead, req.workspaceOwner);
 
@@ -454,7 +462,7 @@ router.put("/:id", auth, async (req, res) => {
   try {
     const {
       status, notes, nextFollowUpAt, followUpDate, name, phone, lostReason,
-      owner, dealValue, expectedCloseDate, campaign, customFields
+      owner, dealValue, expectedCloseDate, campaign, customFields, whatsappOptIn
     } = req.body;
 
     const lead = await Lead.findOne({
@@ -466,6 +474,9 @@ router.put("/:id", auth, async (req, res) => {
 
     if (!lead) {
       return res.status(404).json({ message: "Lead not found" });
+    }
+    if (whatsappOptIn !== undefined && typeof whatsappOptIn !== "boolean") {
+      return res.status(400).json({ message: "WhatsApp opt-in must be true or false." });
     }
 
     const previousStatus = lead.status;
@@ -488,6 +499,14 @@ router.put("/:id", auth, async (req, res) => {
       lead.expectedCloseDate = expectedCloseDate ? new Date(expectedCloseDate) : null;
     }
     if (campaign !== undefined) lead.campaign = campaign;
+    if (whatsappOptIn !== undefined) {
+      const optInChanged = whatsappOptIn !== lead.whatsappOptIn;
+      lead.whatsappOptIn = whatsappOptIn;
+      if (optInChanged) {
+        lead.whatsappOptInRecordedAt = whatsappOptIn ? new Date() : null;
+        lead.whatsappOptedOut = !whatsappOptIn;
+      }
+    }
     if (customFields !== undefined && customFields && typeof customFields === "object") {
       lead.customFields = customFields;
     }
@@ -706,8 +725,10 @@ router.post("/send-followups", auth, async (req, res) => {
           throw new Error("Invalid phone number.");
         }
 
-        // Generate a message using the existing Growble AI service.
-        const prompt = `
+        const withinServiceWindow = hasOpenCustomerServiceWindow(lead, now);
+        let message = "";
+        if (withinServiceWindow) {
+          const prompt = `
 Write a polite, natural WhatsApp follow-up message
 for this business.
 
@@ -725,27 +746,27 @@ Requirements:
 - Return only the WhatsApp message.
 `;
 
-        const message = await generateMessage({
-          message: prompt,
-          user,
-          lead
-        });
+          message = await generateMessage({
+            message: prompt,
+            user,
+            lead
+          });
 
-        if (!message || !String(message).trim()) {
-          throw new Error("Message generation failed.");
+          if (!message || !String(message).trim()) {
+            throw new Error("Message generation failed.");
+          }
         }
 
-        // Send through Growble's existing WhatsApp API utility.
-        const providerMessageId = await sendWhatsAppMessage({
-          phone: lead.phone,
-          message: String(message).trim(),
-          accessToken: getWhatsAppAccessToken(user.whatsapp),
-          phoneNumberId: user.whatsapp.phoneNumberId
+        const delivery = await sendLeadWhatsAppFollowUp({
+          user,
+          lead,
+          message,
+          now
         });
         lead.conversation.push({
           role: "assistant",
-          content: String(message).trim(),
-          providerMessageId
+          content: delivery.conversationContent,
+          providerMessageId: delivery.providerMessageId
         });
 
         // Schedule the next follow-up 2 calendar days later.
@@ -776,6 +797,7 @@ Requirements:
           leadId: lead._id,
           name: lead.name,
           status: "sent",
+          messageType: delivery.messageType,
           nextFollowUpAt: nextFollowUp
         });
 
@@ -1054,23 +1076,31 @@ router.post("/:id/send-whatsapp", auth, async (req, res) => {
       });
     }
 
-    const message = manualMessage || await generateMessage({
-      message: "follow up customer",
-      user: req.workspaceOwner,
-      lead
-    });
+    const withinServiceWindow = hasOpenCustomerServiceWindow(lead);
+    if (hasManualMessage && !withinServiceWindow) {
+      return res.status(409).json({
+        message: "Manual free-form replies can only be sent within 24 hours of the lead's last WhatsApp message. Use an approved template for business-initiated follow-ups."
+      });
+    }
 
-    const providerMessageId = await sendWhatsAppMessage({
-      phone: lead.phone,
-      message,
-      accessToken: getWhatsAppAccessToken(req.workspaceOwner.whatsapp),
-      phoneNumberId: req.workspaceOwner.whatsapp.phoneNumberId
+    const message = withinServiceWindow
+      ? manualMessage || await generateMessage({
+          message: "follow up customer",
+          user: req.workspaceOwner,
+          lead
+        })
+      : "";
+
+    const delivery = await sendLeadWhatsAppFollowUp({
+      user: req.workspaceOwner,
+      lead,
+      message
     });
 
     lead.conversation.push({
       role: "assistant",
-      content: message,
-      providerMessageId
+      content: delivery.conversationContent,
+      providerMessageId: delivery.providerMessageId
     });
     lead.lastMessageAt = new Date();
     lead.lastContactedAt = lead.lastMessageAt;
@@ -1079,7 +1109,10 @@ router.post("/:id/send-whatsapp", auth, async (req, res) => {
     await recordPlanUsage(req.workspaceOwner, "followUps");
 
     res.json({
-      message: "WhatsApp message sent successfully"
+      message: delivery.messageType === "template"
+        ? "Approved WhatsApp template sent successfully."
+        : "WhatsApp message sent successfully.",
+      messageType: delivery.messageType
     });
 
   } catch (error) {
@@ -1087,8 +1120,8 @@ router.post("/:id/send-whatsapp", auth, async (req, res) => {
     if (error.code === "AI_REPLY_LIMIT_REACHED") {
       return res.status(429).json({ message: error.message });
     }
-    res.status(500).json({
-      message: "Failed to send WhatsApp message"
+    res.status(400).json({
+      message: error.message || "Failed to send WhatsApp message."
     });
   }
 });

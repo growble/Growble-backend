@@ -5,6 +5,7 @@ const GRAPH_VERSION = "v26.0";
 const sendWhatsAppMessage = async ({
   phone,
   message,
+  template,
   accessToken,
   phoneNumberId
 }) => {
@@ -22,18 +23,64 @@ const sendWhatsAppMessage = async ({
     throw new Error("WhatsApp recipient phone number must be 8 to 15 digits, including its country code.");
   }
 
+  let payload;
+  if (template) {
+    if (
+      typeof template.name !== "string" ||
+      !/^[a-z0-9_]{1,128}$/.test(template.name) ||
+      typeof template.language !== "string" ||
+      !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(template.language) ||
+      !Array.isArray(template.parameters) ||
+      template.parameters.length > 1 ||
+      template.parameters.some(parameter =>
+        typeof parameter !== "string" ||
+        !parameter.trim() ||
+        parameter.length > 256
+      )
+    ) {
+      throw new Error("WhatsApp template details are invalid.");
+    }
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: recipientPhone,
+      type: "template",
+      template: {
+        name: template.name,
+        language: { code: template.language },
+        ...(template.parameters.length
+          ? {
+              components: [{
+                type: "body",
+                parameters: template.parameters.map(text => ({
+                  type: "text",
+                  text
+                }))
+              }]
+            }
+          : {})
+      }
+    };
+  } else {
+    if (typeof message !== "string" || !message.trim() || message.length > 4096) {
+      throw new Error("WhatsApp message must contain between 1 and 4,096 characters.");
+    }
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: recipientPhone,
+      type: "text",
+      text: {
+        body: message
+      }
+    };
+  }
+
   try {
 
     const response = await axios.post(
       `https://graph.facebook.com/${GRAPH_VERSION}/${phoneNumberId}/messages`,
-      {
-        messaging_product: "whatsapp",
-        to: recipientPhone,
-        type: "text",
-        text: {
-          body: message
-        }
-      },
+      payload,
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,

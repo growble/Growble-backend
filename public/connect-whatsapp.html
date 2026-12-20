@@ -140,6 +140,18 @@ Connect with Facebook
   <button id="disconnectWhatsAppBtn" class="disconnect-button" type="button">
     Disconnect from Growble
   </button>
+  <section id="followUpTemplateSection" hidden style="margin-top:24px;text-align:left;">
+    <h3>Approved template for first follow-ups</h3>
+    <p>Outside the 24-hour reply window, Growble sends this Meta-approved template instead of free-form text. Its body must contain exactly one <code>{{1}}</code> placeholder for the lead's name. Get the lead's WhatsApp opt-in first.</p>
+    <form id="followUpTemplateForm">
+      <label for="followUpTemplateName">Approved Meta template name</label>
+      <input id="followUpTemplateName" name="name" type="text" maxlength="128" pattern="[a-z0-9_]{1,128}" autocomplete="off" placeholder="e.g. follow_up_lead" style="box-sizing:border-box;width:100%;padding:10px;margin:6px 0 12px;" required/>
+      <label for="followUpTemplateLanguage">Approved template language code</label>
+      <input id="followUpTemplateLanguage" name="language" type="text" maxlength="10" pattern="[a-z]{2,3}(_[A-Z]{2})?" autocomplete="off" value="en_US" placeholder="en_US" style="box-sizing:border-box;width:100%;padding:10px;margin:6px 0 12px;" required/>
+      <button id="saveFollowUpTemplateBtn" type="submit" class="secondary-button">Save approved template</button>
+      <p id="followUpTemplateMessage" role="status" aria-live="polite"></p>
+    </form>
+  </section>
 </div>
 
 <section id="pinSection" hidden>

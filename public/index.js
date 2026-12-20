@@ -858,7 +858,7 @@ if (quickActionsBox) {
       <button class="btn btn-outline"
         style="width:100%;margin-top:10px"
         onclick="openTemplateEditor()">
-        ✏ Edit WhatsApp Templates
+        ✏ Edit WhatsApp Message Drafts
       </button>
     `);
   }
@@ -1346,6 +1346,7 @@ document.getElementById("addLeadForm").addEventListener("submit", async (e) => {
   const payload = {
     name: document.getElementById("leadName").value.trim(),
     phone: document.getElementById("leadPhone").value.trim(),
+    whatsappOptIn: document.getElementById("leadWhatsAppOptIn").checked,
     notes: document.getElementById("leadNote").value.trim(),
     status: document.getElementById("leadStatus").value,
     nextFollowUpAt: document.getElementById("followupDate").value || null,
@@ -1523,6 +1524,7 @@ window.openEditLead = async function openEditLead(id) {
 
   document.getElementById("editLeadName").value = lead.name || "";
   document.getElementById("editLeadPhone").value = lead.phone || "";
+  document.getElementById("editLeadWhatsAppOptIn").checked = lead.whatsappOptIn === true;
   document.getElementById("editLeadNote").value = lead.notes || "";
   document.getElementById("editLeadStatus").value = lead.status || "new";
   document.getElementById("editLeadDealValue").value = lead.dealValue || 0;
@@ -1746,6 +1748,7 @@ if(status === "closed_lost" && !pendingLostUpdate){
   const payload = {
     name: document.getElementById("editLeadName").value.trim(),
     phone: document.getElementById("editLeadPhone").value.trim(),
+    whatsappOptIn: document.getElementById("editLeadWhatsAppOptIn").checked,
     notes: document.getElementById("editLeadNote").value.trim(),
     status: document.getElementById("editLeadStatus").value,
     nextFollowUpAt: document.getElementById("editFollowupDate").value || null,

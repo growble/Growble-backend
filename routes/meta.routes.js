@@ -176,6 +176,83 @@ router.get("/status", authMiddleware, (req, res) => {
   });
 });
 
+router.get(
+  "/follow-up-template",
+  authMiddleware,
+  requireWhatsAppPlan,
+  (req, res) => {
+    const whatsapp = req.workspaceOwner.whatsapp || {};
+    return res.json({
+      success: true,
+      templateName: whatsapp.followUpTemplateName || "",
+      language: whatsapp.followUpTemplateLanguage || "en_US",
+      canEdit: String(req.user._id) === String(req.workspaceOwner._id)
+    });
+  }
+);
+
+router.put(
+  "/follow-up-template",
+  authMiddleware,
+  requireWhatsAppPlan,
+  async (req, res) => {
+    if (String(req.user._id) !== String(req.workspaceOwner._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the workspace owner can configure the WhatsApp follow-up template."
+      });
+    }
+
+    if (
+      typeof req.body?.name !== "string" ||
+      typeof req.body?.language !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Template name and language must be strings."
+      });
+    }
+
+    const name = req.body.name.trim();
+    const language = req.body.language.trim();
+    if (
+      (name && !/^[a-z0-9_]{1,128}$/.test(name)) ||
+      (language && !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(language)) ||
+      Boolean(name) !== Boolean(language)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid approved template name and language code, or clear both fields."
+      });
+    }
+
+    if (!req.workspaceOwner.whatsapp?.connected) {
+      return res.status(400).json({
+        success: false,
+        message: "Connect WhatsApp before configuring a follow-up template."
+      });
+    }
+
+    try {
+      req.workspaceOwner.whatsapp.followUpTemplateName = name;
+      req.workspaceOwner.whatsapp.followUpTemplateLanguage = language || "en_US";
+      await req.workspaceOwner.save();
+      return res.json({
+        success: true,
+        message: name
+          ? "Approved follow-up template settings saved."
+          : "Follow-up template settings cleared."
+      });
+    } catch (error) {
+      console.error("Save WhatsApp follow-up template error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Could not save WhatsApp follow-up template settings."
+      });
+    }
+  }
+);
+
 router.delete("/disconnect", authMiddleware, async (req, res) => {
   const workspaceOwner = req.workspaceOwner;
   if (String(req.user._id) !== String(workspaceOwner._id)) {

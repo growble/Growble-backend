@@ -124,6 +124,18 @@ replied: {
   type: Boolean,
   default: false
 },
+whatsappOptIn: {
+  type: Boolean,
+  default: false
+},
+whatsappOptInRecordedAt: {
+  type: Date,
+  default: null
+},
+whatsappOptedOut: {
+  type: Boolean,
+  default: false
+},
 humanTakeover: {
   type: Boolean,
   default: false

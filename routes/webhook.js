@@ -58,11 +58,13 @@ router.post("/", async (req, res) => {
     if (message) {
       const from = message.from;
       const text = message.text?.body;
-      if (!text) {
-        return res.sendStatus(200);
-      }
-
-      const lowerText = text.toLowerCase();
+      const lowerText = text?.toLowerCase() || "";
+      const optOutRequested = ["stop", "unsubscribe", "cancel", "end", "quit"]
+        .includes(lowerText.trim());
+      const providerTimestamp = Number(message.timestamp);
+      const receivedAt = Number.isFinite(providerTimestamp) && providerTimestamp > 0
+        ? new Date(providerTimestamp * 1000)
+        : new Date();
 
       // ✅ STOP FOLLOW-UP
       const user = phoneNumberId
@@ -96,23 +98,43 @@ router.post("/", async (req, res) => {
         return res.sendStatus(200);
       }
 
-if (lead && text && !alreadyRecorded) {
-  lead.conversation.push({
-    role: "user",
-    content: text,
-    providerMessageId: message.id
-  });
-}
+      if (lead && !alreadyRecorded) {
+        const inboundContent = text ||
+          `[Received ${message.type || "WhatsApp"} message]`;
+        lead.conversation.push({
+          role: "user",
+          content: inboundContent,
+          providerMessageId: message.id,
+          createdAt: receivedAt
+        });
+      }
 
       if (lead) {
         lead.replied = true;
-        lead.status = "qualified";
-        if (!alreadyRecorded) {
+        lead.lastMessageAt = receivedAt;
+        if (optOutRequested) {
+          lead.whatsappOptIn = false;
+          lead.whatsappOptInRecordedAt = null;
+          lead.whatsappOptedOut = true;
+          lead.nextFollowUpAt = null;
+        }
+        if (text) {
+          lead.status = "qualified";
+        }
+        if (text && !alreadyRecorded) {
           await qualifyLeadForWorkspace(lead, user);
         }
         await lead.save();
 
         console.log("🛑 Automation stopped for", lead.name);
+      }
+
+      if (optOutRequested) {
+        return res.sendStatus(200);
+      }
+
+      if (!text) {
+        return res.sendStatus(200);
       }
 
 if (

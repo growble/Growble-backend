@@ -62,6 +62,52 @@ test("WhatsApp sender preserves the Indian country code in +91 numbers", async (
   }
 });
 
+test("WhatsApp sender sends a named template with its body parameter", async () => {
+  const originalAdapter = axios.defaults.adapter;
+  let requestConfig;
+
+  axios.defaults.adapter = async config => {
+    requestConfig = config;
+    return {
+      data: { messages: [{ id: "wamid.template-test" }] },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config
+    };
+  };
+
+  try {
+    const messageId = await sendWhatsAppMessage({
+      phone: "+91 98765 43210",
+      template: {
+        name: "follow_up_lead",
+        language: "en_US",
+        parameters: ["Avery"]
+      },
+      accessToken: "test-access-token",
+      phoneNumberId: "123456"
+    });
+
+    assert.equal(messageId, "wamid.template-test");
+    assert.deepEqual(JSON.parse(requestConfig.data), {
+      messaging_product: "whatsapp",
+      to: "919876543210",
+      type: "template",
+      template: {
+        name: "follow_up_lead",
+        language: { code: "en_US" },
+        components: [{
+          type: "body",
+          parameters: [{ type: "text", text: "Avery" }]
+        }]
+      }
+    });
+  } finally {
+    axios.defaults.adapter = originalAdapter;
+  }
+});
+
 test("WhatsApp sender rejects recipient numbers outside international length", async () => {
   await assert.rejects(
     sendWhatsAppMessage({

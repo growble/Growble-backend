@@ -265,6 +265,16 @@ whatsapp: {
     default: ""
   },
 
+  followUpTemplateName: {
+    type: String,
+    default: ""
+  },
+
+  followUpTemplateLanguage: {
+    type: String,
+    default: "en_US"
+  },
+
   connectedAt: {
     type: Date
   },

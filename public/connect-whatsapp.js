@@ -11,6 +11,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const registeredNumberSection = document.getElementById("registeredNumberSection");
     const connectedNumberInfo = document.getElementById("connectedNumberInfo");
     const registrationMessage = document.getElementById("registrationMessage");
+    const followUpTemplateSection = document.getElementById("followUpTemplateSection");
+    const followUpTemplateForm = document.getElementById("followUpTemplateForm");
+    const followUpTemplateName = document.getElementById("followUpTemplateName");
+    const followUpTemplateLanguage = document.getElementById("followUpTemplateLanguage");
+    const saveFollowUpTemplateButton = document.getElementById("saveFollowUpTemplateBtn");
+    const followUpTemplateMessage = document.getElementById("followUpTemplateMessage");
     if (
         !button ||
         !pinSection ||
@@ -21,7 +27,13 @@ document.addEventListener("DOMContentLoaded", () => {
         !disconnectWhatsAppButton ||
         !registeredNumberSection ||
         !connectedNumberInfo ||
-        !registrationMessage
+        !registrationMessage ||
+        !followUpTemplateSection ||
+        !followUpTemplateForm ||
+        !followUpTemplateName ||
+        !followUpTemplateLanguage ||
+        !saveFollowUpTemplateButton ||
+        !followUpTemplateMessage
     ) {
         console.error("WhatsApp connection form is incomplete.");
         return;
@@ -149,6 +161,67 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    async function loadFollowUpTemplate() {
+        followUpTemplateSection.hidden = false;
+        try {
+            const token = localStorage.getItem("token");
+            const response = await fetch("/api/meta/follow-up-template", {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Could not load approved template settings.");
+            }
+
+            followUpTemplateName.value = result.templateName || "";
+            followUpTemplateLanguage.value = result.language || "en_US";
+            followUpTemplateName.disabled = !result.canEdit;
+            followUpTemplateLanguage.disabled = !result.canEdit;
+            saveFollowUpTemplateButton.hidden = !result.canEdit;
+            if (!result.canEdit) {
+                followUpTemplateMessage.textContent =
+                    "Ask the workspace owner to configure the approved follow-up template.";
+            }
+        } catch (error) {
+            console.error("Could not load follow-up template settings:", error);
+            followUpTemplateMessage.textContent =
+                error.message || "Could not load approved template settings.";
+        }
+    }
+
+    async function saveFollowUpTemplate(event) {
+        event.preventDefault();
+        saveFollowUpTemplateButton.disabled = true;
+        saveFollowUpTemplateButton.textContent = "Saving...";
+        followUpTemplateMessage.textContent = "";
+        try {
+            const token = localStorage.getItem("token");
+            const response = await fetch("/api/meta/follow-up-template", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify({
+                    name: followUpTemplateName.value.trim(),
+                    language: followUpTemplateLanguage.value.trim()
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Could not save approved template settings.");
+            }
+            followUpTemplateMessage.textContent = result.message;
+        } catch (error) {
+            console.error("Could not save follow-up template settings:", error);
+            followUpTemplateMessage.textContent =
+                error.message || "Could not save approved template settings.";
+        } finally {
+            saveFollowUpTemplateButton.disabled = false;
+            saveFollowUpTemplateButton.textContent = "Save approved template";
+        }
+    }
+
     async function showExistingConnection() {
         const token = localStorage.getItem("token");
         if (!token) {
@@ -168,6 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "A WhatsApp number is already connected.";
                 registeredNumberSection.hidden = false;
                 button.hidden = true;
+                await loadFollowUpTemplate();
             }
         } catch (error) {
             console.error("Could not check WhatsApp connection status:", error);
@@ -212,6 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     submitPinButton.addEventListener("click", submitRegistration);
+    followUpTemplateForm.addEventListener("submit", saveFollowUpTemplate);
     phonePin.addEventListener("keydown", event => {
         if (event.key === "Enter") {
             submitRegistration();
