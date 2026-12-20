@@ -1,5 +1,6 @@
 const axios = require("axios");
 const User = require("../models/User");
+const { encryptMetaToken } = require("../utils/metaTokenCrypto");
 
 const GRAPH_VERSION = "v26.0";
 const GRAPH_URL = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -133,10 +134,52 @@ async function connectCustomer({
 
 }
 
+async function connectOwnedBusiness({
+  wabaId,
+  phoneNumberId,
+  accessToken
+}, userId) {
+  const encryptedAccessToken = encryptMetaToken(accessToken);
+  const user = await User.findById(userId);
+  if (!user || user.role !== "admin") {
+    throw new Error("Growble admin account not found.");
+  }
+
+  const phones = await getPhoneNumbers(accessToken, wabaId);
+  const phone = phones.find(item => String(item.id) === String(phoneNumberId));
+  if (!phone) {
+    throw new Error("The phone number was not found in the selected WhatsApp Business Account.");
+  }
+
+  await subscribeApp(accessToken, wabaId);
+
+  user.whatsapp.connected = true;
+  user.whatsapp.businessId = "";
+  user.whatsapp.businessAccountId = wabaId;
+  user.whatsapp.wabaId = wabaId;
+  user.whatsapp.phoneNumberId = String(phone.id);
+  user.whatsapp.phoneNumber = phone.display_phone_number || "";
+  user.whatsapp.displayName = phone.verified_name || "";
+  user.whatsapp.accessToken = encryptedAccessToken;
+  user.whatsapp.verifyToken = process.env.WEBHOOK_VERIFY_TOKEN || "";
+  user.whatsapp.connectedAt = new Date();
+  user.whatsapp.lastSyncedAt = new Date();
+  await user.save();
+
+  return {
+    connected: true,
+    wabaId,
+    phoneNumberId: String(phone.id),
+    phoneNumber: phone.display_phone_number || "",
+    displayName: phone.verified_name || ""
+  };
+}
+
 module.exports = {
   exchangeCode,
   getPhoneNumbers,
   subscribeApp,
   registerPhoneNumber,
-  connectCustomer
+  connectCustomer,
+  connectOwnedBusiness
 };

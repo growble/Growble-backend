@@ -5,6 +5,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const metaService = require("../services/meta.service");
 const facebookLeadAdsService = require("../services/facebookLeadAds.service");
 const { hasPlanFeature } = require("../utils/planEntitlements");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 
 function requireLeadAdsPlan(req, res, next) {
   if (!hasPlanFeature(req.workspaceOwner.plan, "facebookLeadAds")) {
@@ -232,7 +233,7 @@ router.post("/register-phone", authMiddleware, requireWhatsAppPlan, async (req, 
 
   try {
     await metaService.registerPhoneNumber(
-      whatsapp.accessToken,
+      getWhatsAppAccessToken(whatsapp),
       whatsapp.phoneNumberId,
       pin
     );

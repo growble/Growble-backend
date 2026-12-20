@@ -21,12 +21,12 @@ function encryptMetaToken(token) {
 
 function decryptMetaToken(value) {
   if (typeof value !== "string" || !value.startsWith("enc:v1:")) {
-    throw new Error("Stored Facebook Page token has an unsupported format.");
+    throw new Error("Stored Meta access token has an unsupported format.");
   }
 
   const [, , ivHex, tagHex, encryptedHex] = value.split(":");
   if (!ivHex || !tagHex || !encryptedHex) {
-    throw new Error("Stored Facebook Page token is invalid.");
+    throw new Error("Stored Meta access token is invalid.");
   }
 
   const decipher = crypto.createDecipheriv(

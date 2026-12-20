@@ -3,6 +3,7 @@ const Lead = require("../models/Lead");
 const User = require("../models/User");
 const followUps = require("../config/followUps");
 const sendWhatsAppMessage = require("../utils/whatsappSender");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 const planExpiryGuard = require("../services/planExpiryGuard");
 const { hasPlanFeature } = require("../utils/planEntitlements");
 const {
@@ -67,7 +68,7 @@ cron.schedule("* * * * *", async () => {
       const providerMessageId = await sendWhatsAppMessage({
         phone: lead.phone,
         message,
-        accessToken: user.whatsapp.accessToken,
+        accessToken: getWhatsAppAccessToken(user.whatsapp),
         phoneNumberId: user.whatsapp.phoneNumberId
       });
 

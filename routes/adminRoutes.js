@@ -6,6 +6,7 @@ const User = require("../models/User");
 const Lead = require("../models/Lead.js");
 const PLAN_LIMITS = require("../config/PlanLimits");
 const extendPlan = require("../utils/extendPlan");
+const metaService = require("../services/meta.service");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
@@ -322,6 +323,117 @@ router.patch(
       console.error("Update customer plan error:", err);
       res.status(500).json({
         message: "Failed to update customer plan"
+      });
+    }
+  }
+);
+
+router.get(
+  "/whatsapp/owned",
+  authMiddleware,
+  adminMiddleware,
+  (req, res) => {
+    const whatsapp = req.user.whatsapp || {};
+    res.json({
+      success: true,
+      connected: Boolean(whatsapp.connected),
+      phoneNumber: whatsapp.phoneNumber || "",
+      displayName: whatsapp.displayName || ""
+    });
+  }
+);
+
+router.post(
+  "/whatsapp/owned",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res) => {
+    if (String(req.workspaceOwner._id) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "Connect the Growble number from the platform admin account."
+      });
+    }
+
+    const { wabaId, phoneNumberId, accessToken } = req.body || {};
+    if (
+      typeof wabaId !== "string" ||
+      !/^\d{1,32}$/.test(wabaId) ||
+      typeof phoneNumberId !== "string" ||
+      !/^\d{1,32}$/.test(phoneNumberId) ||
+      typeof accessToken !== "string" ||
+      accessToken.length < 20 ||
+      accessToken.length > 4096
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid WABA ID, phone number ID, and system-user access token."
+      });
+    }
+
+    if (!/^[a-f0-9]{64}$/i.test(process.env.META_TOKEN_ENCRYPTION_KEY || "")) {
+      return res.status(503).json({
+        success: false,
+        message: "WhatsApp credential encryption is not configured. Set META_TOKEN_ENCRYPTION_KEY."
+      });
+    }
+
+    try {
+      const data = await metaService.connectOwnedBusiness(
+        { wabaId, phoneNumberId, accessToken },
+        req.user._id
+      );
+      return res.json({
+        success: true,
+        message: "Growble's WhatsApp number connected successfully.",
+        data
+      });
+    } catch (error) {
+      console.error("Growble-owned WhatsApp connection failed:", error.message);
+      return res.status(400).json({
+        success: false,
+        message: error.message || "Could not connect Growble's WhatsApp number."
+      });
+    }
+  }
+);
+
+router.delete(
+  "/whatsapp/owned",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res) => {
+    if (String(req.workspaceOwner._id) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "Disconnect the Growble number from the platform admin account."
+      });
+    }
+
+    try {
+      req.user.whatsapp = {
+        connected: false,
+        businessId: "",
+        businessAccountId: "",
+        wabaId: "",
+        phoneNumberId: "",
+        phoneNumber: "",
+        accessToken: "",
+        verifyToken: "",
+        displayName: "",
+        connectedAt: null,
+        lastSyncedAt: null
+      };
+      await req.user.save();
+      return res.json({
+        success: true,
+        message: "Growble's WhatsApp number was disconnected from this admin workspace."
+      });
+    } catch (error) {
+      console.error("Growble-owned WhatsApp disconnection failed:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Could not disconnect Growble's WhatsApp number."
       });
     }
   }

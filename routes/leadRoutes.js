@@ -7,6 +7,7 @@ const Lead = require("../models/Lead");
 const auth = require("../middleware/authMiddleware");
 const handleLeadAutomation = require("../services/automationService");
 const sendWhatsAppMessage = require("../utils/whatsappSender");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 const generateMessage = require("../utils/aiMessage");
 const PLAN_LIMITS = require("../config/PlanLimits");
 const { getPlanLimits, hasPlanFeature } = require("../utils/planEntitlements");
@@ -738,7 +739,7 @@ Requirements:
         const providerMessageId = await sendWhatsAppMessage({
           phone: lead.phone,
           message: String(message).trim(),
-          accessToken: user.whatsapp.accessToken,
+          accessToken: getWhatsAppAccessToken(user.whatsapp),
           phoneNumberId: user.whatsapp.phoneNumberId
         });
         lead.conversation.push({
@@ -1062,7 +1063,7 @@ router.post("/:id/send-whatsapp", auth, async (req, res) => {
     const providerMessageId = await sendWhatsAppMessage({
       phone: lead.phone,
       message,
-      accessToken: req.workspaceOwner.whatsapp.accessToken,
+      accessToken: getWhatsAppAccessToken(req.workspaceOwner.whatsapp),
       phoneNumberId: req.workspaceOwner.whatsapp.phoneNumberId
     });
 

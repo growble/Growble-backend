@@ -16,6 +16,13 @@ document.addEventListener("DOMContentLoaded", () => {
     aiConfigured: document.getElementById("aiConfigured"),
     aiRepliesUsed: document.getElementById("aiRepliesUsed"),
     followUpsUsed: document.getElementById("followUpsUsed"),
+    ownedWhatsAppStatus: document.getElementById("ownedWhatsAppStatus"),
+    ownedWhatsAppForm: document.getElementById("ownedWhatsAppForm"),
+    ownedWabaId: document.getElementById("ownedWabaId"),
+    ownedPhoneNumberId: document.getElementById("ownedPhoneNumberId"),
+    ownedAccessToken: document.getElementById("ownedAccessToken"),
+    saveOwnedWhatsAppBtn: document.getElementById("saveOwnedWhatsAppBtn"),
+    disconnectOwnedWhatsAppBtn: document.getElementById("disconnectOwnedWhatsAppBtn"),
     usersBody: document.getElementById("usersBody"),
     userCount: document.getElementById("userCount"),
     pageLabel: document.getElementById("pageLabel"),
@@ -175,6 +182,68 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Admin stats fetch failed:", error);
       showError(error.message || "Could not load dashboard analytics.");
+    }
+  }
+
+  async function loadOwnedWhatsApp() {
+    try {
+      const data = await request("/api/admin/whatsapp/owned");
+      elements.ownedWhatsAppStatus.textContent = data.connected
+        ? `Connected: ${data.phoneNumber || "WhatsApp number"}${data.displayName ? ` · ${data.displayName}` : ""}`
+        : "No Growble-owned WhatsApp number is connected.";
+      elements.disconnectOwnedWhatsAppBtn.hidden = !data.connected;
+    } catch (error) {
+      console.error("Growble WhatsApp status fetch failed:", error);
+      elements.ownedWhatsAppStatus.textContent = "Could not load the WhatsApp connection status.";
+      showError(error.message || "Could not load the WhatsApp connection status.");
+    }
+  }
+
+  async function connectOwnedWhatsApp(event) {
+    event.preventDefault();
+    elements.saveOwnedWhatsAppBtn.disabled = true;
+    elements.saveOwnedWhatsAppBtn.textContent = "Connecting…";
+    try {
+      const data = await request("/api/admin/whatsapp/owned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wabaId: elements.ownedWabaId.value.trim(),
+          phoneNumberId: elements.ownedPhoneNumberId.value.trim(),
+          accessToken: elements.ownedAccessToken.value
+        })
+      });
+      elements.ownedAccessToken.value = "";
+      clearError();
+      showSuccess(data.message);
+      await loadOwnedWhatsApp();
+    } catch (error) {
+      console.error("Growble WhatsApp connection failed:", error);
+      showError(error.message || "Could not connect Growble's WhatsApp number.");
+    } finally {
+      elements.saveOwnedWhatsAppBtn.disabled = false;
+      elements.saveOwnedWhatsAppBtn.textContent = "Connect Growble number";
+    }
+  }
+
+  async function disconnectOwnedWhatsApp() {
+    if (!window.confirm("Disconnect Growble's WhatsApp number from this admin workspace? The number will remain in Meta.")) {
+      return;
+    }
+
+    elements.disconnectOwnedWhatsAppBtn.disabled = true;
+    try {
+      const data = await request("/api/admin/whatsapp/owned", {
+        method: "DELETE"
+      });
+      clearError();
+      showSuccess(data.message);
+      await loadOwnedWhatsApp();
+    } catch (error) {
+      console.error("Growble WhatsApp disconnection failed:", error);
+      showError(error.message || "Could not disconnect Growble's WhatsApp number.");
+    } finally {
+      elements.disconnectOwnedWhatsAppBtn.disabled = false;
     }
   }
 
@@ -413,6 +482,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   elements.planForm.addEventListener("submit", savePlan);
+  elements.ownedWhatsAppForm.addEventListener("submit", connectOwnedWhatsApp);
+  elements.disconnectOwnedWhatsAppBtn.addEventListener("click", disconnectOwnedWhatsApp);
   document.getElementById("cancelPlanBtn").addEventListener("click", () => {
     elements.planDialog.close();
   });
@@ -431,4 +502,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loadStats();
   loadUsers();
+  loadOwnedWhatsApp();
 });

@@ -7,6 +7,7 @@ const PLAN_LIMITS = require("../config/PlanLimits");
 const { hasPlanFeature } = require("../utils/planEntitlements");
 const { qualifyLeadForWorkspace } = require("../services/leadQualificationService");
 const sendWhatsAppMessage = require("../utils/whatsappSender");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 const facebookLeadAdsService = require("../services/facebookLeadAds.service");
 
 router.get("/", (req, res) => {
@@ -190,7 +191,7 @@ if (
         const providerMessageId = await sendWhatsAppMessage({
           phone: from,
           message: reply,
-          accessToken: user.whatsapp.accessToken,
+          accessToken: getWhatsAppAccessToken(user.whatsapp),
           phoneNumberId: user.whatsapp.phoneNumberId
         });
 

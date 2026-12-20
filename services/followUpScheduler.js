@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const Lead = require("../models/Lead");
 const User = require("../models/User");
 const { sendWhatsAppMessage } = require("./whatsappService");
+const getWhatsAppAccessToken = require("../utils/whatsappAccessToken");
 
 const PLAN_LIMITS =
 require("../config/planLimits");
@@ -79,7 +80,7 @@ if (
 await sendWhatsAppMessage({
   phone: lead.phone,
   message,
-  accessToken: user.whatsapp.accessToken,
+  accessToken: getWhatsAppAccessToken(user.whatsapp),
   phoneNumberId: user.whatsapp.phoneNumberId
 });
 

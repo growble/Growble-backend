@@ -154,6 +154,8 @@
     }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
     .dialog-error { display: none; color: #ffd1d1; font-size: 13px; }
+    .whatsapp-form { max-width: 620px; }
+    .whatsapp-status { margin: 12px 0; color: #b8ffd4; font-weight: 700; }
 
     @media (max-width: 920px) {
       body { padding: 16px; }
@@ -217,6 +219,32 @@
       <p class="metric-label">Follow-ups used this month</p>
       <p class="metric-value" id="followUpsUsed">—</p>
     </article>
+  </section>
+
+  <section class="card" aria-labelledby="ownedWhatsAppTitle">
+    <div class="section-heading">
+      <div>
+        <h2 id="ownedWhatsAppTitle">Growble WhatsApp number</h2>
+        <div class="subtle">Connect the number owned by Growble's Meta business portfolio to the platform admin workspace only. It will not be used as a shared sender for customer workspaces.</div>
+      </div>
+    </div>
+    <div id="ownedWhatsAppStatus" class="whatsapp-status" role="status">Checking connection…</div>
+    <p class="subtle">Use a Meta System User access token with WhatsApp Business Management and Messaging permissions, and assign that System User access to the WABA. The token is encrypted before it is saved. Configure META_TOKEN_ENCRYPTION_KEY on the server first.</p>
+    <form id="ownedWhatsAppForm" class="plan-form">
+      <label for="ownedWabaId">WhatsApp Business Account ID (WABA ID)
+        <input id="ownedWabaId" name="wabaId" type="text" inputmode="numeric" pattern="[0-9]{1,32}" maxlength="32" required/>
+      </label>
+      <label for="ownedPhoneNumberId">Phone Number ID
+        <input id="ownedPhoneNumberId" name="phoneNumberId" type="text" inputmode="numeric" pattern="[0-9]{1,32}" maxlength="32" required/>
+      </label>
+      <label for="ownedAccessToken">System User access token
+        <input id="ownedAccessToken" name="accessToken" type="password" autocomplete="new-password" minlength="20" maxlength="4096" required/>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-danger" id="disconnectOwnedWhatsAppBtn" hidden>Disconnect</button>
+        <button type="submit" class="btn" id="saveOwnedWhatsAppBtn">Connect Growble number</button>
+      </div>
+    </form>
   </section>
 
   <section class="charts" aria-label="Analytics overview">
