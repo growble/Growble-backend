@@ -705,84 +705,80 @@ height:56px;
 
       <!-- LEFT SIDE -->
       <div class="card">
-
-        <div class="card-title">Pipeline Overview</div>
-
-        <div class="pipeline">
-
-  <div class="pipe-box">
-    <h3 id="countTotal">0</h3>
-    <p>Total Leads</p>
-  </div>
-
-  <div class="pipe-box">
-    <h3 id="countNew">0</h3>
-    <p>New Leads</p>
-  </div>
-
-  <div class="pipe-box"><h3 id="countQualified">0</h3><p>Qualified</p></div>
-  <div class="pipe-box"><h3 id="countProposal">0</h3><p>Proposal</p></div>
-  <div class="pipe-box"><h3 id="countNegotiation">0</h3><p>Negotiation</p></div>
-  <div class="pipe-box"><h3 id="countClosedWon">0</h3><p>Closed Won</p></div>
-
-  <div class="pipe-box">
-    <h3 id="conversionRate">0%</h3>
-    <p>Conversion Rate</p>
-  </div>
-<div class="pipe-box">
-  <h3 id="countMissed">0</h3>
-  <p>Missed Follow-ups</p>
-</div>
-<div class="pipe-box">
-  <h3 id="countClosedLost">0</h3>
-  <p>Closed Lost</p>
-</div>
-
-</div>
-<div class="card-title" style="margin-top:15px;">Lost Lead Analytics</div>
-
-<div id="lostAnalyticsBox"
-style="
-display:none;
-padding:12px;
-border-radius:14px;
-background:rgba(0,0,0,0.25);
-border:1px solid rgba(255,255,255,0.08);
-margin-bottom:15px;
-font-size:13px;
-position:relative;
-">
-
-<div id="lostAnalyticsContent">
-<span class="small">No lost lead data yet.</span>
-</div>
-
-<div id="lostAnalyticsLock"
-style="
-display:none;
-position:absolute;
-inset:0;
-background:rgba(5,10,20,0.75);
-backdrop-filter:blur(3px);
-border-radius:14px;
-display:flex;
-align-items:center;
-justify-content:center;
-text-align:center;
-font-size:13px;
-font-weight:700;
-color:#00d4ff;
-">
-
-🔒 Lost Lead Analytics  
-<br><br>
-Upgrade to <b>Growble Pro</b> to see  
-lost lead reasons and trends.
-
-</div>
-
-</div>
-
+        <details class="dashboard-details-dropdown">
+          <summary>
+            <span class="dashboard-details-summary-copy">
+              <span class="dashboard-details-title">Pipeline Overview</span>
+              <span class="dashboard-details-hint">Lead stages, conversion rate and follow-ups</span>
+            </span>
+            <span class="dashboard-details-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="dashboard-details-content">
+            <div class="pipeline">
+              <div class="pipe-box">
+                <h3 id="countTotal">0</h3>
+                <p>Total Leads</p>
+              </div>
+              <div class="pipe-box">
+                <h3 id="countNew">0</h3>
+                <p>New Leads</p>
+              </div>
+              <div class="pipe-box"><h3 id="countQualified">0</h3><p>Qualified</p></div>
+              <div class="pipe-box"><h3 id="countProposal">0</h3><p>Proposal</p></div>
+              <div class="pipe-box"><h3 id="countNegotiation">0</h3><p>Negotiation</p></div>
+              <div class="pipe-box"><h3 id="countClosedWon">0</h3><p>Closed Won</p></div>
+              <div class="pipe-box">
+                <h3 id="conversionRate">0%</h3>
+                <p>Conversion Rate</p>
+              </div>
+              <div class="pipe-box">
+                <h3 id="countMissed">0</h3>
+                <p>Missed Follow-ups</p>
+              </div>
+              <div class="pipe-box">
+                <h3 id="countClosedLost">0</h3>
+                <p>Closed Lost</p>
+              </div>
+            </div>
+            <div class="card-title" style="margin-top:15px;">Lost Lead Analytics</div>
+            <div id="lostAnalyticsBox"
+              style="
+              display:none;
+              padding:12px;
+              border-radius:14px;
+              background:rgba(0,0,0,0.25);
+              border:1px solid rgba(255,255,255,0.08);
+              margin-bottom:15px;
+              font-size:13px;
+              position:relative;
+              ">
+              <div id="lostAnalyticsContent">
+                <span class="small">No lost lead data yet.</span>
+              </div>
+              <div id="lostAnalyticsLock"
+                style="
+                display:none;
+                position:absolute;
+                inset:0;
+                background:rgba(5,10,20,0.75);
+                backdrop-filter:blur(3px);
+                border-radius:14px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                text-align:center;
+                font-size:13px;
+                font-weight:700;
+                color:#00d4ff;
+                ">
+                🔒 Lost Lead Analytics
+                <br><br>
+                Upgrade to <b>Growble Pro</b> to see
+                lost lead reasons and trends.
+              </div>
+            </div>
+          </div>
+        </details>
         <div class="card-title">Leads</div>
 
         <!-- filters -->
