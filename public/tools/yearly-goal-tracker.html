@@ -98,7 +98,7 @@
     .table-scroll { overflow-x: auto; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; }
     .wide-table { min-width: 1370px; }
-    .monthly-table { min-width: 1400px; }
+    .monthly-table { min-width: 1680px; }
     .habit-table { min-width: 1280px; }
     th, td { padding: 9px; border-bottom: 1px solid rgba(255,255,255,.09); text-align: left; vertical-align: top; }
     th { position: sticky; top: 0; background: #17243a; color: #cdefff; font-size: 12px; white-space: nowrap; }
@@ -248,22 +248,26 @@
 
     <section class="panel" id="panel-monthly" role="tabpanel" aria-labelledby="tab-monthly" hidden>
       <h2>Monthly Action Tracker</h2>
-      <p class="panel-description">Use one row for each month and select every goal that applies. Completion is calculated as completed actions divided by planned actions.</p>
+      <p class="panel-description">Use one row for each month and select every annual goal that applies. Choose a goal in that row to enter its monthly goal, outcome, actions, and progress separately.</p>
       <section class="daily-tracker" aria-labelledby="monthlyDailyTitle">
-        <h3 id="monthlyDailyTitle">Daily outcome check-in</h3>
-        <p>Mark the days you worked on this outcome. These check-ins are separate from planned and completed action counts.</p>
+        <h3 id="monthlyDailyTitle">Daily goal check-in</h3>
+        <p>Choose the month and annual goal, then mark the days you worked on that goal. These check-ins are separate from planned and completed action counts.</p>
         <div class="daily-controls">
           <label for="monthlyDailyMonth">Month
             <select id="monthlyDailyMonth"></select>
           </label>
+          <label for="monthlyDailyGoal">Annual goal
+            <select id="monthlyDailyGoal"></select>
+          </label>
         </div>
         <p id="monthlyDailyCount" aria-live="polite">0 days checked</p>
-        <div class="daily-days" id="monthlyDailyDays" role="group" aria-label="Daily outcome check-ins"></div>
+        <div class="daily-days" id="monthlyDailyDays" role="group" aria-label="Daily goal check-ins"></div>
       </section>
       <div class="table-scroll">
         <table class="monthly-table">
           <thead><tr>
-            <th scope="col">Month</th><th scope="col">Goals</th><th scope="col">Monthly Outcome / Milestone</th>
+            <th scope="col">Month</th><th scope="col">Annual Goals</th><th scope="col">Goal to Edit</th>
+            <th scope="col">Monthly Goal</th><th scope="col">Monthly Outcome / Milestone</th>
             <th scope="col">Key Actions</th><th scope="col">Planned Actions</th><th scope="col">Completed Actions</th>
             <th scope="col">Completion</th><th scope="col">Notes / Learning</th>
           </tr></thead>
@@ -309,7 +313,7 @@
       <h2>How to Use Your Tracker</h2>
       <ol class="guide-list">
         <li><strong>Set your goals.</strong> Add a few measurable goals, why they matter, a target, dates, and current progress.</li>
-        <li><strong>Break goals into months.</strong> Add one outcome for each month and select all the goals it supports.</li>
+        <li><strong>Break goals into months.</strong> Select the annual goals a month supports, then choose each goal to enter its monthly goal and separate progress.</li>
         <li><strong>Track repeatable habits.</strong> Rename habit rows and enter the number of days completed each month.</li>
         <li><strong>Review every quarter.</strong> Record wins, obstacles, lessons, priorities, and support needed.</li>
         <li><strong>Keep it lightweight.</strong> Review weekly for 10 minutes and monthly for 20–30 minutes. Pick one next action per goal.</li>

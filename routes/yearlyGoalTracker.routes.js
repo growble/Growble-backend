@@ -19,6 +19,7 @@ const GOAL_TEXT_LIMITS = {
   nextAction: 300
 };
 const MONTHLY_TEXT_LIMITS = {
+  monthlyGoal: 300,
   outcome: 760,
   actions: 1210,
   notes: 1210
@@ -53,14 +54,15 @@ function isCount(value, max = 3000000) {
 }
 
 function sanitizeTrackerData(data) {
-  if (!isRecord(data) || ![1, 2, 3].includes(data.version) ||
+  if (!isRecord(data) || ![1, 2, 3, 4].includes(data.version) ||
       !Array.isArray(data.goals) || data.goals.length !== 20 ||
-      !Array.isArray(data.monthly) || data.monthly.length !== (data.version === 3 ? 12 : 36) ||
+      !Array.isArray(data.monthly) || data.monthly.length !== (data.version >= 3 ? 12 : 36) ||
       !Array.isArray(data.habits) || data.habits.length !== 8 ||
       !Array.isArray(data.reviews) || data.reviews.length !== 4) {
     return null;
   }
   const isLegacyData = data.version === 1;
+  const isPerGoalData = data.version === 4;
 
   const goals = [];
   for (let index = 0; index < data.goals.length; index += 1) {
@@ -85,28 +87,59 @@ function sanitizeTrackerData(data) {
   }
 
   const monthly = [];
-  if (data.version === 3) {
+  if (isPerGoalData) {
     for (let index = 0; index < data.monthly.length; index += 1) {
       const entry = data.monthly[index];
       if (!isRecord(entry) || entry.month !== MONTHS[index] ||
           !Array.isArray(entry.goalIds) || entry.goalIds.length > 20 ||
           !entry.goalIds.every((goalId) => typeof goalId === "string" && GOAL_ID_PATTERN.test(goalId)) ||
           new Set(entry.goalIds).size !== entry.goalIds.length ||
-          !Object.entries(MONTHLY_TEXT_LIMITS).every(([field, limit]) => isText(entry[field], limit)) ||
-          !isCount(entry.planned) || !isCount(entry.completed) ||
-          !Array.isArray(entry.dailyProgress) || entry.dailyProgress.length !== MONTH_LENGTHS[index] ||
-          !entry.dailyProgress.every((checked) => typeof checked === "boolean")) {
+          !isRecord(entry.goalProgress) || Object.entries(entry.goalProgress).length > 21 ||
+          !Object.entries(entry.goalProgress).every(([goalId, progress]) =>
+            (goalId === "_unassigned" || GOAL_ID_PATTERN.test(goalId)) &&
+            isRecord(progress) &&
+            Object.entries(MONTHLY_TEXT_LIMITS).every(([field, limit]) => isText(progress[field], limit)) &&
+            isCount(progress.planned) && isCount(progress.completed) &&
+            Array.isArray(progress.dailyProgress) && progress.dailyProgress.length === MONTH_LENGTHS[index] &&
+            progress.dailyProgress.every((checked) => typeof checked === "boolean"))) {
         return null;
       }
       monthly.push({
         month: entry.month,
         goalIds: [...entry.goalIds],
-        outcome: entry.outcome,
-        actions: entry.actions,
-        planned: entry.planned,
-        completed: entry.completed,
-        notes: entry.notes,
-        dailyProgress: [...entry.dailyProgress]
+        goalProgress: Object.fromEntries(Object.entries(entry.goalProgress).map(([goalId, progress]) =>
+          [goalId, { ...progress, dailyProgress: [...progress.dailyProgress] }]))
+      });
+    }
+  } else if (data.version === 3) {
+    for (let index = 0; index < data.monthly.length; index += 1) {
+      const entry = data.monthly[index];
+      if (!isRecord(entry) || entry.month !== MONTHS[index] ||
+          !Array.isArray(entry.goalIds) || entry.goalIds.length > 20 ||
+          !entry.goalIds.every((goalId) => typeof goalId === "string" && GOAL_ID_PATTERN.test(goalId)) ||
+          new Set(entry.goalIds).size !== entry.goalIds.length ||
+          !Object.entries({ outcome: 760, actions: 1210, notes: 1210 })
+            .every(([field, limit]) => isText(entry[field], limit)) ||
+          !isCount(entry.planned) || !isCount(entry.completed) ||
+          !Array.isArray(entry.dailyProgress) || entry.dailyProgress.length !== MONTH_LENGTHS[index] ||
+          !entry.dailyProgress.every((checked) => typeof checked === "boolean")) {
+        return null;
+      }
+      const goalId = entry.goalIds[0] || "_unassigned";
+      monthly.push({
+        month: entry.month,
+        goalIds: [...entry.goalIds],
+        goalProgress: {
+          [goalId]: {
+            monthlyGoal: "",
+            outcome: entry.outcome,
+            actions: entry.actions,
+            planned: entry.planned,
+            completed: entry.completed,
+            notes: entry.notes,
+            dailyProgress: [...entry.dailyProgress]
+          }
+        }
       });
     }
   } else {
@@ -121,26 +154,34 @@ function sanitizeTrackerData(data) {
             entry.dailyProgress.every((checked) => typeof checked === "boolean"))))) {
         return null;
       }
-      const dailyProgress = Array(MONTH_LENGTHS[monthIndex]).fill(false);
-      if (!isLegacyData) {
-        entries.forEach((entry) => entry.dailyProgress.forEach((checked, dayIndex) => {
-          dailyProgress[dayIndex] = dailyProgress[dayIndex] || checked;
-        }));
-      }
-      const total = (field) => {
-        const values = entries.map((entry) => entry[field]).filter((count) => count !== "");
-        return values.length ? values.reduce((sum, count) => sum + count, 0) : "";
-      };
-      const text = (field) => entries.map((entry) => entry[field]).filter(Boolean).join("\n");
+      const goalProgress = {};
+      entries.forEach((entry) => {
+        const goalId = entry.goalId || "_unassigned";
+        const progress = goalProgress[goalId] || (goalProgress[goalId] = {
+          monthlyGoal: "",
+          outcome: "",
+          actions: "",
+          planned: "",
+          completed: "",
+          notes: "",
+          dailyProgress: Array(MONTH_LENGTHS[monthIndex]).fill(false)
+        });
+        ["outcome", "actions", "notes"].forEach((field) => {
+          if (entry[field]) progress[field] = progress[field] ? `${progress[field]}\n${entry[field]}` : entry[field];
+        });
+        ["planned", "completed"].forEach((field) => {
+          if (entry[field] !== "") progress[field] = (progress[field] === "" ? 0 : progress[field]) + entry[field];
+        });
+        if (!isLegacyData) {
+          entry.dailyProgress.forEach((checked, dayIndex) => {
+            progress.dailyProgress[dayIndex] = progress.dailyProgress[dayIndex] || checked;
+          });
+        }
+      });
       monthly.push({
         month: MONTHS[monthIndex],
         goalIds: [...new Set(entries.flatMap((entry) => entry.goalId ? [entry.goalId] : []))],
-        outcome: text("outcome"),
-        actions: text("actions"),
-        planned: total("planned"),
-        completed: total("completed"),
-        notes: text("notes"),
-        dailyProgress
+        goalProgress
       });
     }
   }
@@ -178,7 +219,7 @@ function sanitizeTrackerData(data) {
     reviews.push(Object.fromEntries(REVIEW_FIELDS.map((field) => [field, review[field]])));
   }
 
-  return { version: 3, goals, monthly, habits, reviews };
+  return { version: 4, goals, monthly, habits, reviews };
 }
 
 router.get("/", auth, async (req, res) => {
@@ -191,7 +232,7 @@ router.get("/", auth, async (req, res) => {
         message: "Your saved tracker data could not be read."
       });
     }
-    if (tracker && tracker.data.version !== 3) {
+    if (tracker && tracker.data.version !== 4) {
       await YearlyGoalTracker.findOneAndUpdate(
         { user: req.user._id },
         { $set: { data } },
