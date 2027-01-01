@@ -51,6 +51,7 @@
     .brand { color: #00d4ff; font-size: 22px; font-weight: 900; text-decoration: none; }
     .brand img { width: 36px; height: 36px; margin-right: 8px; object-fit: contain; vertical-align: middle; }
     .save-state { color: #b6c8d8; font-size: 13px; }
+    #loginLink[hidden] { display: none; }
 
     .intro { margin: 24px 0; }
     h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 40px); }
@@ -98,7 +99,7 @@
     table { width: 100%; border-collapse: collapse; }
     .wide-table { min-width: 1370px; }
     .monthly-table { min-width: 1400px; }
-    .habit-table { min-width: 1080px; }
+    .habit-table { min-width: 1280px; }
     th, td { padding: 9px; border-bottom: 1px solid rgba(255,255,255,.09); text-align: left; vertical-align: top; }
     th { position: sticky; top: 0; background: #17243a; color: #cdefff; font-size: 12px; white-space: nowrap; }
     td { color: #e7eef6; font-size: 13px; }
@@ -123,6 +124,54 @@
     .month-cell { min-width: 100px; color: #cdefff; font-weight: 700; }
     .percent-cell, .total-cell { min-width: 95px; color: #8beaff; font-weight: 700; white-space: nowrap; }
     .habit-table input[type="number"] { min-width: 62px; width: 68px; }
+    .goal-picker { min-width: 140px; }
+    .goal-picker summary { max-width: 220px; overflow-wrap: anywhere; color: #8beaff; cursor: pointer; }
+    .goal-options { max-height: 220px; min-width: 220px; overflow: auto; margin-top: 8px; padding: 8px; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; background: #101c30; }
+    .goal-options label { display: flex; align-items: flex-start; gap: 7px; padding: 5px 2px; color: #e7eef6; }
+    .goal-options input { width: auto; min-width: 0; margin-top: 2px; accent-color: #00d4ff; }
+
+    .daily-tracker {
+      margin: 18px 0;
+      padding: 16px;
+      border: 1px solid rgba(0,212,255,.2);
+      border-radius: 12px;
+      background: rgba(0,212,255,.035);
+    }
+    .daily-tracker h3 { margin: 0 0 8px; }
+    .daily-tracker p { margin: 0 0 14px; color: #b6c8d8; font-size: 13px; line-height: 1.5; }
+    .daily-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .daily-controls label { display: grid; gap: 6px; color: #cbd9e7; font-size: 13px; font-weight: 700; }
+    .daily-controls select {
+      min-width: 190px;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 7px;
+      background: #0c1728;
+      color: #eef5fb;
+      padding: 8px;
+    }
+    .daily-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(38px, 1fr));
+      gap: 6px;
+      max-width: 560px;
+    }
+    .daily-day {
+      display: grid;
+      min-height: 40px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 8px;
+      background: #0c1728;
+      color: #dce8f4;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .daily-day.is-checked { border-color: #00d4ff; background: rgba(0,212,255,.16); color: #8beaff; }
+    .daily-day input { width: 15px; height: 15px; margin: 0 0 3px; accent-color: #00d4ff; }
+    .daily-habit-row { margin-top: 16px; }
+    .daily-habit-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .daily-habit-heading strong { color: #eef5fb; }
+    .daily-habit-heading span { color: #9fb3c5; font-size: 12px; }
 
     .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .review-card { padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; }
@@ -151,6 +200,7 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="Growble home"><img src="/images/fevicon.png" alt="">Growble</a>
       <span class="save-state" id="saveState" role="status" aria-live="polite">Saved in this browser</span>
+      <a class="button-link" id="loginLink" href="/login.html">Log in to sync</a>
     </header>
 
     <section class="intro" aria-labelledby="pageTitle">
@@ -162,7 +212,7 @@
       <div class="summary-card"><strong id="summaryActive">0</strong><span>Goals in progress</span></div>
       <div class="summary-card"><strong id="summaryComplete">0</strong><span>Goals completed</span></div>
       <div class="summary-card"><strong id="summaryActions">0%</strong><span>Monthly actions completed</span></div>
-      <div class="summary-card"><strong id="summaryHabits">0</strong><span>Habit days tracked</span></div>
+      <div class="summary-card"><strong id="summaryHabits">0</strong><span>Daily habit check-ins</span></div>
     </section>
 
     <div class="toolbar">
@@ -198,11 +248,22 @@
 
     <section class="panel" id="panel-monthly" role="tabpanel" aria-labelledby="tab-monthly" hidden>
       <h2>Monthly Action Tracker</h2>
-      <p class="panel-description">Plan up to three outcomes per month. Completion is calculated as completed actions divided by planned actions.</p>
+      <p class="panel-description">Use one row for each month and select every goal that applies. Completion is calculated as completed actions divided by planned actions.</p>
+      <section class="daily-tracker" aria-labelledby="monthlyDailyTitle">
+        <h3 id="monthlyDailyTitle">Daily outcome check-in</h3>
+        <p>Mark the days you worked on this outcome. These check-ins are separate from planned and completed action counts.</p>
+        <div class="daily-controls">
+          <label for="monthlyDailyMonth">Month
+            <select id="monthlyDailyMonth"></select>
+          </label>
+        </div>
+        <p id="monthlyDailyCount" aria-live="polite">0 days checked</p>
+        <div class="daily-days" id="monthlyDailyDays" role="group" aria-label="Daily outcome check-ins"></div>
+      </section>
       <div class="table-scroll">
         <table class="monthly-table">
           <thead><tr>
-            <th scope="col">Month</th><th scope="col">Goal ID</th><th scope="col">Monthly Outcome / Milestone</th>
+            <th scope="col">Month</th><th scope="col">Goals</th><th scope="col">Monthly Outcome / Milestone</th>
             <th scope="col">Key Actions</th><th scope="col">Planned Actions</th><th scope="col">Completed Actions</th>
             <th scope="col">Completion</th><th scope="col">Notes / Learning</th>
           </tr></thead>
@@ -213,18 +274,29 @@
 
     <section class="panel" id="panel-habits" role="tabpanel" aria-labelledby="tab-habits" hidden>
       <h2>Habit Tracker</h2>
-      <p class="panel-description">Rename up to eight habits and record how many days you completed each one every month (0–31).</p>
+      <p class="panel-description">Rename up to eight habits. Keep monthly day counts above, and use the daily calendar below to mark specific dates.</p>
       <div class="table-scroll">
         <table class="habit-table">
           <thead><tr>
             <th scope="col">Habit</th><th scope="col">Jan</th><th scope="col">Feb</th><th scope="col">Mar</th>
             <th scope="col">Apr</th><th scope="col">May</th><th scope="col">Jun</th><th scope="col">Jul</th>
             <th scope="col">Aug</th><th scope="col">Sep</th><th scope="col">Oct</th><th scope="col">Nov</th>
-            <th scope="col">Dec</th><th scope="col">Year Total</th><th scope="col">Monthly Average</th>
+            <th scope="col">Dec</th><th scope="col">Monthly Count Total</th><th scope="col">Monthly Average</th>
+            <th scope="col">Daily Total</th><th scope="col">Daily Average / Month</th>
           </tr></thead>
           <tbody id="habitsBody"></tbody>
         </table>
       </div>
+      <section class="daily-tracker" aria-labelledby="habitDailyTitle">
+        <h3 id="habitDailyTitle">Daily habit check-in</h3>
+        <p>Choose a month and check each day you completed a habit. This daily calendar is separate from the monthly day-count fields above.</p>
+        <div class="daily-controls">
+          <label for="habitDailyMonth">Month
+            <select id="habitDailyMonth"></select>
+          </label>
+        </div>
+        <div id="habitDailyGrid"></div>
+      </section>
     </section>
 
     <section class="panel" id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden>
@@ -237,15 +309,15 @@
       <h2>How to Use Your Tracker</h2>
       <ol class="guide-list">
         <li><strong>Set your goals.</strong> Add a few measurable goals, why they matter, a target, dates, and current progress.</li>
-        <li><strong>Break goals into months.</strong> Add up to three milestones per month and connect each one with a Goal ID.</li>
+        <li><strong>Break goals into months.</strong> Add one outcome for each month and select all the goals it supports.</li>
         <li><strong>Track repeatable habits.</strong> Rename habit rows and enter the number of days completed each month.</li>
         <li><strong>Review every quarter.</strong> Record wins, obstacles, lessons, priorities, and support needed.</li>
         <li><strong>Keep it lightweight.</strong> Review weekly for 10 minutes and monthly for 20–30 minutes. Pick one next action per goal.</li>
       </ol>
-      <p class="privacy-note">Your tracker is saved in this browser on this device. It is not uploaded to Growble or synced across devices. Download a backup to keep a copy or move your data.</p>
+      <p class="privacy-note">When you are logged in, your tracker syncs to your Growble account. Otherwise it stays in this browser on this device. Download a backup to keep a copy or move your data.</p>
     </section>
 
-    <p class="privacy-note" id="storageNotice">Your progress is saved automatically in this browser. Download a backup before clearing browser data or switching devices.</p>
+    <p class="privacy-note" id="storageNotice">Your progress syncs to your Growble account when logged in; otherwise it is saved in this browser. Download a backup before clearing browser data.</p>
     <nav class="tool-links" aria-label="More free Growble tools">
       <a href="/">Growble home</a>
       <a href="/tools/quotation-generator.html">Quotation Generator</a>
